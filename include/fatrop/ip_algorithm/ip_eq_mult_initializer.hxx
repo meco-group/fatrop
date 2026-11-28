@@ -36,6 +36,9 @@ namespace fatrop
     {
         IpIterateType &iterate = trial_it ? ipdata_->trial_iterate() : ipdata_->current_iterate();
         iterate.set_dual_eq(VecRealScalar(iterate.dual_eq().m(), 0.));
+        // No constraints: nothing to estimate, skip the least-squares solve.
+        if (iterate.dual_eq().m() == 0)
+            return;
         rhs_x_.block(rhs_x_.m(), 0) = iterate.dual_infeasibility_x();
         rhs_s_.block(rhs_s_.m(), 0) = iterate.dual_infeasibility_s().block(
             ipdata_->current_iterate().info().number_of_slack_variables, 0);
