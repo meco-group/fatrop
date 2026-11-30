@@ -791,7 +791,7 @@ LinsolReturnFlag AugSystemSolver<OcpType>::solve_rhs(const ProblemInfo<OcpType> 
         gemv_t(nx - rankI, rankI, 1.0, GgIt_tilde[0], 0, 0, x, offs_x + rankI, 1.0, x, offs_x, x,
                offs_x);
         veccpsc(rankI, -1.0, v_Ppt[0], 0, eq_mult, offs_g);
-        gemv_t(nx, rankI, -1.0, Ppt[0], 0, 0, x, nu, 1.0, eq_mult, offs_g, eq_mult, offs_g);
+        gemv_t(nx, rankI, -1.0, Ppt[0], 0, 0, x, offs_x, 1.0, eq_mult, offs_g, eq_mult, offs_g);
         trsv_lnu(rankI, HhIt[0], 0, 0, eq_mult, offs_g, eq_mult, offs_g);
         trsv_unn(rankI, HhIt[0], 0, 0, eq_mult, offs_g, eq_mult, offs_g);
         PlI[0].apply_inverse(rankI, &eq_mult.vec(), offs_g);
