@@ -90,7 +90,11 @@ namespace fatrop
                 }
             }
             bool success = linesearch_->find_acceptable_trial_point();
-            if(!success) return IpSolverReturnFlag::LineSearchFailed;
+            if (!success)
+            {
+                ip_data_->timing_statistics().full_algorithm.pause();
+                return IpSolverReturnFlag::LineSearchFailed;
+            }
             ip_data_->accept_trial_iterate();
             // gradient, Jacobian and Hessian in one NLP call (the Hessian is unused if converged)
             ip_data_->current_iterate().eval_derivatives();
