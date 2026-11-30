@@ -511,6 +511,7 @@ LinsolReturnFlag AugSystemSolver<OcpType>::solve(const ProblemInfo<OcpType> &inf
                        hessian.RSQrqt[k], 0, 0, RSQrqt_tilde[k], 0, 0);
         }
         // equality penalty
+        if (ng > 0)
         {
             rowin(ng, 1.0, g, offset_g_eq_k, jacobian.Gg_eqt[k], nu + nx, 0);
             gecp(nu + nx + 1, ng, jacobian.Gg_eqt[k], 0, 0, Ggt_stripe[0], 0, 0);
