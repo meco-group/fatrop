@@ -88,9 +88,9 @@ namespace fatrop
             .apply_on_right(x.block(n_base, 0), alpha, y.block(n_base, 0), out_base);
         const VecRealView t = x.block(n_t, info_.pd_orig_offset_soft_slack);
         const VecRealView mult =
-            x.block(info_.number_of_eq_constraints, info_.base.pd_orig_offset_mult);
+            x.block(info_.number_of_eq_constraints, info_.pd_orig_offset_mult);
         VecRealView out_mult =
-            out.block(info_.number_of_eq_constraints, info_.base.pd_orig_offset_mult);
+            out.block(info_.number_of_eq_constraints, info_.pd_orig_offset_mult);
         VecRealView out_t = out.block(n_t, info_.pd_orig_offset_soft_slack);
         VecRealView out_zl = out.block(n_t, info_.pd_orig_offset_soft_zl);
         VecRealView out_zu = out.block(n_t, info_.pd_orig_offset_soft_zu);

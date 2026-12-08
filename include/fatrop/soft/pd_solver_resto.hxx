@@ -56,7 +56,7 @@ namespace fatrop
         internal::resto_dereduce(info, X_inverse_, ss_, ls.Sl_i_.block(n_pn, info.offset_p),
                                  ls.Zl_i_.block(n_pn, info.offset_p),
                                  ls.rhs_cl_.block(n_pn, info.offset_p),
-                                 x.block(n_eq, info.base.pd_orig_offset_mult), pn, zl);
+                                 x.block(n_eq, info.pd_orig_offset_mult), pn, zl);
         zu = 0.;
     }
 

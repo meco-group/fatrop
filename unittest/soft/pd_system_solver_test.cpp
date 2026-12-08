@@ -90,10 +90,10 @@ protected:
         {
             VecRealView sl_o = sl.block(n_eq, o), zl_o = zl.block(n_eq, o),
                         cl_o = rhs_cl.block(n_eq, o), s_o = rhs_s.block(n_eq, o);
-            sl_o.block(info.base.number_of_g_eq_dyn, info.base.offset_g_eq_dyn) = 1.;
-            zl_o.block(info.base.number_of_g_eq_dyn, info.base.offset_g_eq_dyn) = 0.;
-            cl_o.block(info.base.number_of_g_eq_dyn, info.base.offset_g_eq_dyn) = 0.;
-            s_o.block(info.base.number_of_g_eq_dyn, info.base.offset_g_eq_dyn) = 0.;
+            sl_o.block(info.number_of_g_eq_dyn, info.offset_g_eq_dyn) = 1.;
+            zl_o.block(info.number_of_g_eq_dyn, info.offset_g_eq_dyn) = 0.;
+            cl_o.block(info.number_of_g_eq_dyn, info.offset_g_eq_dyn) = 0.;
+            s_o.block(info.number_of_g_eq_dyn, info.offset_g_eq_dyn) = 0.;
             su.block(n_eq, o) = 1.;
             zu.block(n_eq, o) = 0.;
             rhs_cu.block(n_eq, o) = 0.;

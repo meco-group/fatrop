@@ -205,9 +205,6 @@ namespace
         std::vector<std::vector<bool>> upper_;
     };
 
-    const ProblemInfo<OcpType> &ocp_info(const ProblemInfo<OcpType> &info) { return info; }
-    const ProblemInfo<OcpType> &ocp_info(const ProblemInfo<OcpSoftType> &info) { return info.base; }
-
     struct Solution
     {
         IpSolverReturnFlag ret;
@@ -225,7 +222,8 @@ namespace
         Solution sol;
         sol.ret = alg->optimize();
         auto &it = builder.get_ipdata()->current_iterate();
-        const ProblemInfo<OcpType> &info = ocp_info(it.info());
+        // the soft layout extends the OCP layout
+        const ProblemInfo<OcpType> &info = it.info();
         for (Index k = 0; k < info.dims.K; k++)
         {
             const Scalar *uk = it.primal_x().data() + info.offsets_primal_u[k];
@@ -343,7 +341,7 @@ TEST(NlpOcpSoftTest, Dims)
     EXPECT_EQ(info.soft_slack_sign[1], -1.);
     EXPECT_EQ(info.soft_slack_row[2], o + 1);
     EXPECT_EQ(info.soft_slack_sign[2], 1.);
-    EXPECT_EQ(info.soft_slack_row[3], o + info.base.offsets_slack[1]);
+    EXPECT_EQ(info.soft_slack_row[3], o + info.offsets_slack[1]);
 }
 
 // No soft rows: same iterates as the OCP.

@@ -64,7 +64,7 @@ namespace fatrop
         VecRealView zu = x.block(n_t, info.pd_orig_offset_soft_zu);
         t = 0.;
         info.soft_slack_gather(
-            x.block(info.number_of_eq_constraints, info.base.pd_orig_offset_mult), 1.0, t);
+            x.block(info.number_of_eq_constraints, info.pd_orig_offset_mult), 1.0, t);
         internal::slack_dereduce(X_inverse_, ss_, ls.Sl_i_.block(n_t, o_t),
                                  ls.Zl_i_.block(n_t, o_t), ls.rhs_cl_.block(n_t, o_t), t, zl);
         zu = 0.;

@@ -82,8 +82,8 @@ namespace fatrop
         soft_system(De_is_zero_, D_e_, rhs_g_)
             .apply_on_right(x.block(n_soft, 0), alpha, y.block(n_soft, 0), out_soft);
         const VecRealView pn = x.block(n_pn, info_.pd_resto_offset_pn);
-        const VecRealView mult = x.block(n_eq, info_.base.pd_orig_offset_mult);
-        VecRealView out_mult = out.block(n_eq, info_.base.pd_orig_offset_mult);
+        const VecRealView mult = x.block(n_eq, info_.pd_orig_offset_mult);
+        VecRealView out_mult = out.block(n_eq, info_.pd_orig_offset_mult);
         VecRealView out_pn = out.block(n_pn, info_.pd_resto_offset_pn);
         VecRealView out_zl = out.block(n_pn, info_.pd_resto_offset_zl_pn);
         VecRealView out_zu = out.block(n_pn, info_.pd_resto_offset_zu_pn);
