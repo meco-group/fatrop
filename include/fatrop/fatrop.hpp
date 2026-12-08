@@ -20,5 +20,8 @@
 #include "fatrop/dense/hessian.hpp"
 #include "fatrop/dense/jacobian.hpp"
 #include "fatrop/dense/nlp_dense.hpp"
+#include "fatrop/soft/hessian.hpp"
+#include "fatrop/soft/jacobian.hpp"
+#include "fatrop/soft/nlp_soft.hpp"
 
 #endif // __fatrop_fatrop_hpp__
