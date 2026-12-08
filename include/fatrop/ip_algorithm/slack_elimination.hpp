@@ -13,7 +13,8 @@
 //   D v + sign lam_r - zl = -f
 //   Zl v + Sl zl          = -cl
 //
-// The p (sign +1) and n (sign -1) slacks of the restoration phase are of this kind.
+// The p (sign +1) and n (sign -1) slacks of the restoration phase are of this kind, and so
+// are soft-constraint slacks (+1 for a lower bound, -1 for an upper bound).
 //
 // Eliminating zl gives X v + sign lam_r = -ss with X = D + Sl^{-1} Zl and ss = f + Sl^{-1} cl.
 // Eliminating v then adds X^{-1} to D_e[r] and -sign X^{-1} ss to g[r]. The upper bound
@@ -39,6 +40,19 @@ namespace fatrop
         {
             v = X_inverse * (-1. * ss - v);
             zl = 1.0 / Sl * (-1. * cl - Zl * v);
+        }
+
+        /// out_v += D v - zl + zu, out_zl += Zl v + Sl zl, out_zu += -Zu v + Su zu
+        inline void slack_apply_on_right(const VecRealView &D, const VecRealView &Sl,
+                                         const VecRealView &Su, const VecRealView &Zl,
+                                         const VecRealView &Zu, const VecRealView &v,
+                                         const VecRealView &zl, const VecRealView &zu,
+                                         VecRealView &out_v, VecRealView &out_zl,
+                                         VecRealView &out_zu)
+        {
+            out_v = out_v + D * v - zl + zu;
+            out_zl = out_zl + Zl * v + Sl * zl;
+            out_zu = out_zu - Zu * v + Su * zu;
         }
     } // namespace internal
 } // namespace fatrop

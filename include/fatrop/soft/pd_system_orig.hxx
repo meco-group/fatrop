@@ -9,7 +9,7 @@
 #include "fatrop/soft/jacobian.hpp"
 #include "fatrop/soft/pd_system_orig.hpp"
 #include "fatrop/soft/problem_info.hpp"
-#include "fatrop/soft/slack_elimination.hpp"
+#include "fatrop/ip_algorithm/slack_elimination.hpp"
 
 namespace fatrop
 {

@@ -37,7 +37,7 @@ namespace fatrop
 
     private:
         const std::shared_ptr<PdSolverOrig<Base>> base_solver_;
-        VecRealAllocated sigma_inverse_;
+        VecRealAllocated X_inverse_;
         VecRealAllocated ss_;
         VecRealAllocated D_e_base_;
         VecRealAllocated rhs_g_base_;

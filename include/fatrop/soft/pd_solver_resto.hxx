@@ -9,7 +9,7 @@
 #include "fatrop/soft/pd_solver_orig.hxx"
 #include "fatrop/soft/pd_solver_resto.hpp"
 #include "fatrop/soft/pd_system_resto.hxx"
-#include "fatrop/soft/slack_elimination.hpp"
+#include "fatrop/ip_algorithm/pd_solver_resto.hxx"
 
 namespace fatrop
 {
@@ -19,7 +19,7 @@ namespace fatrop
         const std::shared_ptr<PdSolverOrig<SoftType<Base>>> &orig_solver)
         : LinearSolver<PdSolverResto<SoftType<Base>>, PdSystemResto<SoftType<Base>>>(
               LinearSystem<PdSystemResto<SoftType<Base>>>::m(info)),
-          orig_solver_(orig_solver), sigma_inverse_(2 * info.number_of_eq_constraints),
+          orig_solver_(orig_solver), X_inverse_(2 * info.number_of_eq_constraints),
           ss_(2 * info.number_of_eq_constraints), D_e_orig_(info.number_of_eq_constraints),
           rhs_g_orig_(info.number_of_eq_constraints)
     {
@@ -28,28 +28,19 @@ namespace fatrop
     //    [ K_soft   [+I -I]^T ] [ x_soft   ] = [ -rhs_soft ]
     //    [ [+I -I]    D_pn    ] [ pn, z_pn ] = [ -rhs_pn   ]
     //
-    // p and n are eliminated like the soft slacks, see slack_elimination.hpp. They are only
-    // used in the constraints that allow dual damping, elsewhere they are zero.
+    // p and n are eliminated as in PdSolverResto<ProblemType>, see
+    // fatrop/ip_algorithm/pd_solver_resto.hxx.
     template <typename Base>
     void PdSolverResto<SoftType<Base>>::reduce(LinearSystem<PdSystemResto<SoftType<Base>>> &ls)
     {
         const ProblemInfo<SoftType<Base>> &info = ls.info_;
-        const Index n_eq = info.number_of_eq_constraints;
-        const Index n_pn = 2 * n_eq;
-        internal::slack_reduce(
-            ls.D_x_.block(n_pn, info.offset_slack_p), ls.Sl_i_.block(n_pn, info.offset_p),
-            ls.Su_i_.block(n_pn, info.offset_p), ls.Zl_i_.block(n_pn, info.offset_p),
-            ls.Zu_i_.block(n_pn, info.offset_p), ls.rhs_f_s_.block(n_pn, info.offset_p),
-            ls.rhs_cl_.block(n_pn, info.offset_p), ls.rhs_cu_.block(n_pn, info.offset_p),
-            sigma_inverse_, ss_);
-        VecRealView sigma_inverse_p = sigma_inverse_.block(n_eq, 0);
-        VecRealView sigma_inverse_n = sigma_inverse_.block(n_eq, n_eq);
-        const VecRealScalar zero(n_eq, 0.);
-        sigma_inverse_p = if_else(info.constraint_allows_dual_damping, sigma_inverse_p, zero);
-        sigma_inverse_n = if_else(info.constraint_allows_dual_damping, sigma_inverse_n, zero);
-        D_e_orig_ = ls.D_e_ + sigma_inverse_p + sigma_inverse_n;
-        rhs_g_orig_ = ls.rhs_g_ - sigma_inverse_p * ss_.block(n_eq, 0) +
-                      sigma_inverse_n * ss_.block(n_eq, n_eq);
+        const Index n_pn = 2 * info.number_of_eq_constraints;
+        internal::resto_reduce(info, ls.D_x_.block(n_pn, info.offset_slack_p),
+                               ls.Sl_i_.block(n_pn, info.offset_p),
+                               ls.Zl_i_.block(n_pn, info.offset_p),
+                               ls.rhs_f_s_.block(n_pn, info.offset_p),
+                               ls.rhs_cl_.block(n_pn, info.offset_p), ls.D_e_, ls.rhs_g_,
+                               X_inverse_, ss_, D_e_orig_, rhs_g_orig_);
     }
 
     template <typename Base>
@@ -59,17 +50,14 @@ namespace fatrop
         const ProblemInfo<SoftType<Base>> &info = ls.info_;
         const Index n_eq = info.number_of_eq_constraints;
         const Index n_pn = 2 * n_eq;
-        const VecRealView mult = x.block(n_eq, info.base.pd_orig_offset_mult);
         VecRealView pn = x.block(n_pn, info.pd_resto_offset_pn);
         VecRealView zl = x.block(n_pn, info.pd_resto_offset_zl_pn);
         VecRealView zu = x.block(n_pn, info.pd_resto_offset_zu_pn);
-        pn.block(n_eq, 0) = mult;
-        pn.block(n_eq, n_eq) = -1. * mult;
-        internal::slack_dereduce(
-            sigma_inverse_, ss_, ls.Sl_i_.block(n_pn, info.offset_p),
-            ls.Su_i_.block(n_pn, info.offset_p), ls.Zl_i_.block(n_pn, info.offset_p),
-            ls.Zu_i_.block(n_pn, info.offset_p), ls.rhs_cl_.block(n_pn, info.offset_p),
-            ls.rhs_cu_.block(n_pn, info.offset_p), pn, zl, zu);
+        internal::resto_dereduce(info, X_inverse_, ss_, ls.Sl_i_.block(n_pn, info.offset_p),
+                                 ls.Zl_i_.block(n_pn, info.offset_p),
+                                 ls.rhs_cl_.block(n_pn, info.offset_p),
+                                 x.block(n_eq, info.base.pd_orig_offset_mult), pn, zl);
+        zu = 0.;
     }
 
     template <typename Base>

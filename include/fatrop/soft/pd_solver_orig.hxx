@@ -9,7 +9,7 @@
 #include "fatrop/soft/aug_system_solver.hpp"
 #include "fatrop/soft/pd_solver_orig.hpp"
 #include "fatrop/soft/pd_system_orig.hxx"
-#include "fatrop/soft/slack_elimination.hpp"
+#include "fatrop/ip_algorithm/slack_elimination.hpp"
 
 namespace fatrop
 {
@@ -20,7 +20,7 @@ namespace fatrop
         : LinearSolver<PdSolverOrig<SoftType<Base>>, PdSystemType<SoftType<Base>>>(
               LinearSystem<PdSystemType<SoftType<Base>>>::m(info)),
           base_solver_(std::make_shared<PdSolverOrig<Base>>(info.base, aug_system_solver)),
-          sigma_inverse_(info.number_of_soft_slack_variables),
+          X_inverse_(info.number_of_soft_slack_variables),
           ss_(info.number_of_soft_slack_variables), D_e_base_(info.number_of_eq_constraints),
           rhs_g_base_(info.number_of_eq_constraints)
     {
@@ -29,9 +29,9 @@ namespace fatrop
     //    [ K_base    T^T  ] [ x_base ] = [ -rhs_base ]
     //    [ T        D_t   ] [ t, z_t ] = [ -rhs_t    ]
     //
-    // Eliminating t, zl_t and zu_t adds 1/Sigma_t to D_e and -sign ss_t/Sigma_t to g of the
-    // constraint each soft slack relaxes, see slack_elimination.hpp. What remains is the system
-    // of the base problem.
+    // The soft slacks only have a lower bound. Eliminating t and zl_t adds X_t^{-1} to D_e and
+    // -sign X_t^{-1} ss_t to g of the constraint each soft slack relaxes, see
+    // slack_elimination.hpp. What remains is the system of the base problem.
     template <typename Base>
     void PdSolverOrig<SoftType<Base>>::reduce(LinearSystem<PdSystemType<SoftType<Base>>> &ls)
     {
@@ -39,17 +39,16 @@ namespace fatrop
         const Index n_t = info.number_of_soft_slack_variables;
         const Index o_t = info.offset_soft_slack;
         internal::slack_reduce(ls.D_x_.block(n_t, info.offset_slack + o_t),
-                               ls.Sl_i_.block(n_t, o_t), ls.Su_i_.block(n_t, o_t),
-                               ls.Zl_i_.block(n_t, o_t), ls.Zu_i_.block(n_t, o_t),
+                               ls.Sl_i_.block(n_t, o_t), ls.Zl_i_.block(n_t, o_t),
                                ls.rhs_f_s_.block(n_t, o_t), ls.rhs_cl_.block(n_t, o_t),
-                               ls.rhs_cu_.block(n_t, o_t), sigma_inverse_, ss_);
+                               X_inverse_, ss_);
         D_e_base_ = ls.D_e_;
         rhs_g_base_ = ls.rhs_g_;
         for (Index j = 0; j < n_t; j++)
         {
             const Index r = info.soft_slack_row[j];
-            D_e_base_(r) += sigma_inverse_(j);
-            rhs_g_base_(r) -= info.soft_slack_sign[j] * sigma_inverse_(j) * ss_(j);
+            D_e_base_(r) += X_inverse_(j);
+            rhs_g_base_(r) -= info.soft_slack_sign[j] * X_inverse_(j) * ss_(j);
         }
     }
 
@@ -66,10 +65,9 @@ namespace fatrop
         t = 0.;
         info.soft_slack_gather(
             x.block(info.number_of_eq_constraints, info.base.pd_orig_offset_mult), 1.0, t);
-        internal::slack_dereduce(sigma_inverse_, ss_, ls.Sl_i_.block(n_t, o_t),
-                                 ls.Su_i_.block(n_t, o_t), ls.Zl_i_.block(n_t, o_t),
-                                 ls.Zu_i_.block(n_t, o_t), ls.rhs_cl_.block(n_t, o_t),
-                                 ls.rhs_cu_.block(n_t, o_t), t, zl, zu);
+        internal::slack_dereduce(X_inverse_, ss_, ls.Sl_i_.block(n_t, o_t),
+                                 ls.Zl_i_.block(n_t, o_t), ls.rhs_cl_.block(n_t, o_t), t, zl);
+        zu = 0.;
     }
 
     template <typename Base>
