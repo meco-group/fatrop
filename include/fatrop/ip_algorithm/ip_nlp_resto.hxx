@@ -15,7 +15,8 @@ namespace fatrop
     template <typename ProblemType>
     IpNlpResto<ProblemType>::IpNlpResto(const NlpSp &nlp)
         : nlp_orig_(nlp), problem_dims_(nlp->problem_dims()),
-          x_reference_(nlp->nlp_dims().number_of_variables +
+          // [x, s]; restoration only runs when x has as many primal as tangent variables
+          x_reference_(nlp->nlp_dims().number_of_tangent_variables +
                        nlp->nlp_dims().number_of_ineq_constraints),
           dr_(x_reference_.m()), proximal_hessian_(x_reference_.m())
     {
@@ -108,8 +109,8 @@ namespace fatrop
                                                            const VecRealView &primal_s,
                                                            VecRealView &grad_x, VecRealView &grad_s)
     {
-        VecRealView dr_x = dr_.block(info.number_of_primal_variables, 0);
-        VecRealView x_reference_x = x_reference_.block(info.number_of_primal_variables, 0);
+        VecRealView dr_x = info.x(dr_);
+        VecRealView x_reference_x = info.x(x_reference_);
         grad_x = zeta_ * dr_x * dr_x * (primal_x - x_reference_x);
         VecRealView dr_s = info.s(dr_);
         VecRealView x_reference_s = info.s(x_reference_);
@@ -134,8 +135,8 @@ namespace fatrop
                                                   const VecRealView &primal_s, Scalar &res)
     {
         res = 0.;
-        VecRealView dr_x = dr_.block(info.number_of_primal_variables, 0);
-        VecRealView x_reference_x = x_reference_.block(info.number_of_primal_variables, 0);
+        VecRealView dr_x = info.x(dr_);
+        VecRealView x_reference_x = info.x(x_reference_);
         res += 0.5 * zeta_ * sumsqr(dr_x * (primal_x - x_reference_x));
         VecRealView dr_s = info.s(dr_);
         VecRealView x_reference_s = info.s(x_reference_);
@@ -189,7 +190,7 @@ namespace fatrop
                                                    const VecRealView &x_reference,
                                                    const VecRealView &s_reference)
     {
-        x_reference_.block(info.number_of_primal_variables, 0) = x_reference;
+        info.x(x_reference_) = x_reference;
         info.s(x_reference_) = s_reference;
         dr_ = 1. / max(VecRealScalar(x_reference_.m(), 1.), abs(x_reference_));
     }

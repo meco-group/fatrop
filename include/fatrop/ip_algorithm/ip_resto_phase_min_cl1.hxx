@@ -13,6 +13,7 @@
 #ifndef __fatrop_ip_resto_phase_min_cl1_hxx__
 #define __fatrop_ip_resto_phase_min_cl1_hxx__
 #include "fatrop/common/options.hpp"
+#include "fatrop/common/printing.hpp"
 #include <cmath>
 #include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
@@ -35,6 +36,15 @@ namespace fatrop
 
     template <typename ProblemType> bool IpRestoPhaseMinCl1<ProblemType>::perform_restoration()
     {
+        // the proximal term of the restoration problem compares x with its reference in primal
+        // coordinates, which is only valid when they coincide with the tangent coordinates
+        const NlpDims &dims = ip_nlp_resto_->nlp_dims();
+        if (dims.number_of_variables != dims.number_of_tangent_variables)
+        {
+            PRINT_ERROR << "The restoration phase does not support problems on manifolds."
+                        << std::endl;
+            return false;
+        }
         count_resto_++;
         // initialize the ip_data_resto_ to have the data of the original problem
         ip_data_resto_->set_iteration_number(ip_data_orig_->iteration_number() + 1);
