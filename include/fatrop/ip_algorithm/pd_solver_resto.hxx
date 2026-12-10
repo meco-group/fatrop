@@ -6,6 +6,7 @@
 #define __fatrop_ip_algorithm_pd_solver_resto_hxx__
 
 #include "fatrop/ip_algorithm/pd_solver_resto.hpp"
+#include "fatrop/ip_algorithm/pd_system_resto.hxx"
 #include "fatrop/ip_algorithm/slack_elimination.hpp"
 #include "fatrop/linear_algebra/linear_solver.hxx"
 #include "fatrop/linear_algebra/vector.hpp"
@@ -70,8 +71,7 @@ namespace fatrop
               LinearSystem<PdSystemResto<ProblemType>>::m(info)),
           orig_solver_(orig_solver), D_e_orig_(info.number_of_eq_constraints),
           rhs_g_orig_(info.number_of_eq_constraints), X_inverse_(2 * info.number_of_eq_constraints),
-          ss_(2 * info.number_of_eq_constraints),
-          x_orig_(LinearSystem<PdSystemType<ProblemType>>::m(info))
+          ss_(2 * info.number_of_eq_constraints)
     {
     }
 
@@ -113,35 +113,14 @@ namespace fatrop
                                               VecRealView &x)
     {
         const ProblemInfo<RestoType<ProblemType>> &info = ls.info_;
-        const Index n_eq = info.number_of_eq_constraints;
-        const VecRealView orig_mult = info.pd_orig_mult(x_orig_);
-        info.pd_resto_x(x) = info.pd_orig_x(x_orig_);
-        info.slack_s(info.pd_resto_spn(x)) = info.pd_orig_s(x_orig_);
-        info.pd_resto_mult(x) = orig_mult;
-        info.slack_s(info.pd_resto_zl(x)) = info.pd_orig_zl(x_orig_);
-        info.slack_s(info.pd_resto_zu(x)) = info.pd_orig_zu(x_orig_);
-
-        VecRealView x_pn = info.slack_pn(info.pd_resto_spn(x));
-        VecRealView x_zpn = info.slack_pn(info.pd_resto_zl(x));
+        VecRealView pn = info.pd_resto_pn(x);
+        VecRealView zl = info.pd_resto_zl_pn(x);
+        VecRealView zu = info.pd_resto_zu_pn(x);
         internal::resto_dereduce(info, X_inverse_, ss_, info.slack_pn(ls.Sl_i_),
-                                 info.slack_pn(ls.Zl_i_),
-                                 info.slack_pn(ls.rhs_cl_), orig_mult, x_pn, x_zpn);
-    }
-
-    template <typename ProblemType>
-    LinearSystem<PdSystemType<ProblemType>>
-    PdSolverResto<ProblemType>::orig_system(LinearSystem<PdSystemResto<ProblemType>> &ls)
-    {
-        const ProblemInfo<RestoType<ProblemType>> &info = ls.info_;
-        VecRealView rhs_f_s = info.slack_s(ls.rhs_f_s_);
-        VecRealView rhs_cl = info.slack_s(ls.rhs_cl_);
-        VecRealView rhs_cu = info.slack_s(ls.rhs_cu_);
-        VecRealView rhs_g = rhs_g_orig_;
-        return LinearSystem<PdSystemType<ProblemType>>(
-            info, ls.jac_, ls.hess_, info.xs(ls.D_x_),
-            false, D_e_orig_, info.slack_s(ls.Sl_i_), info.slack_s(ls.Su_i_),
-            info.slack_s(ls.Zl_i_), info.slack_s(ls.Zu_i_), ls.rhs_f_x_, rhs_f_s, rhs_g, rhs_cl,
-            rhs_cu);
+                                 info.slack_pn(ls.Zl_i_), info.slack_pn(ls.rhs_cl_),
+                                 info.pd_orig_mult(info.pd_resto_inner(x)), pn, zl);
+        // p and n have no upper bound
+        zu = 0.;
     }
 
     template <typename ProblemType>
@@ -150,8 +129,10 @@ namespace fatrop
                                                 VecRealView &x)
     {
         reduce(ls);
-        LinearSystem<PdSystemType<ProblemType>> ls_orig = orig_system(ls);
-        LinsolReturnFlag ret = orig_solver_->solve_once(ls_orig, x_orig_);
+        LinearSystem<PdSystemType<ProblemType>> ls_inner =
+            ls.inner_system(false, D_e_orig_, rhs_g_orig_);
+        VecRealView x_inner = ls.info_.pd_resto_inner(x);
+        LinsolReturnFlag ret = orig_solver_->solve_once(ls_inner, x_inner);
         dereduce(ls, x);
         return ret;
     }
@@ -162,8 +143,10 @@ namespace fatrop
                                                VecRealView &x)
     {
         reduce(ls);
-        LinearSystem<PdSystemType<ProblemType>> ls_orig = orig_system(ls);
-        orig_solver_->solve_rhs(ls_orig, x_orig_);
+        LinearSystem<PdSystemType<ProblemType>> ls_inner =
+            ls.inner_system(false, D_e_orig_, rhs_g_orig_);
+        VecRealView x_inner = ls.info_.pd_resto_inner(x);
+        orig_solver_->solve_rhs(ls_inner, x_inner);
         dereduce(ls, x);
     }
 } // namespace fatrop

@@ -11,7 +11,7 @@
 #include "fatrop/dense/fwd.hpp"
 #include "fatrop/dense/pd_solver_orig.hpp"
 #include "fatrop/dense/pd_system_orig.hpp"
-#include "fatrop/dense/pd_system_resto.hpp"
+#include "fatrop/ip_algorithm/pd_system_resto.hpp"
 #include "fatrop/dense/type.hpp"
 
 #endif // __fatrop_dense_pd_solver_resto_hpp__

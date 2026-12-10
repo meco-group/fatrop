@@ -30,7 +30,6 @@ namespace fatrop
     template <> class PdSolverOrig<GraphProblem>;
     template <typename T> class PdSolverResto;
     template <typename T> class PdSystemResto;
-    template <> class PdSystemResto<GraphProblem>;
     template <typename T> class AugSystemSolver;
     template <> class AugSystemSolver<GraphProblem>;
     class GraphAbstract;

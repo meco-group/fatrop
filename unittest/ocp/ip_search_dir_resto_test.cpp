@@ -12,7 +12,7 @@
 #include "fatrop/ocp/pd_solver_orig.hpp"
 #include "fatrop/ocp/pd_solver_resto.hpp"
 #include "fatrop/ocp/pd_system_orig.hpp"
-#include "fatrop/ocp/pd_system_resto.hpp"
+#include "fatrop/ip_algorithm/pd_system_resto.hpp"
 #include "ocp_test_probem.hpp"
 #include <gtest/gtest.h>
 #include <memory>
