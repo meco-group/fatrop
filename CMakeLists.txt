@@ -31,6 +31,7 @@ option(FATROP_ENABLE_ASAN "Build with AddressSanitizer/UBSan and force-enable as
 option(FATROP_WITH_OCP "Build the solver for optimal control problems (OcpType)" ON)
 option(FATROP_WITH_DENSE "Build the solver for dense problems (DenseType)" ON)
 option(FATROP_WITH_GRAPH "Build the solver for graph problems (GraphProblem)" ON)
+option(FATROP_WITH_SOFT "Build soft constraints (SoftType) over the OCP and dense problem types" OFF)
 
 if(BUILD_WITH_C_INTERFACE AND NOT FATROP_WITH_OCP)
   message(FATAL_ERROR "BUILD_WITH_C_INTERFACE requires FATROP_WITH_OCP")
