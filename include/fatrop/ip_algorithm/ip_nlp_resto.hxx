@@ -6,6 +6,7 @@
 #define __fatrop_ip_algorithm_ip_nlp_resto_hxx__
 #include "fatrop/common/options.hpp"
 #include "fatrop/ip_algorithm/ip_nlp_resto.hpp"
+#include "fatrop/ip_algorithm/slack_hessian.hpp"
 #include "fatrop/nlp/dims.hpp"
 #include <cmath>
 
@@ -182,7 +183,7 @@ namespace fatrop
     {
         proximal_hessian_ = zeta_ * dr_ * dr_;
         hess.Hx = hess.Hx + info.x(proximal_hessian_);
-        hess.Hs = hess.Hs + info.s(proximal_hessian_);
+        slack_hessian_add_diagonal(info, hess, info.s(proximal_hessian_));
     }
 
     template <typename ProblemType>

@@ -17,6 +17,9 @@ if(FATROP_WITH_OCP)
         ocp/pd_solver_orig.cpp
         ocp/instantiate.cpp
     )
+    if(FATROP_WITH_SOFT)
+        list(APPEND FATROP_SOURCES soft/instantiate_ocp.cpp)
+    endif()
 endif()
 
 if(FATROP_WITH_DENSE)
@@ -31,6 +34,9 @@ if(FATROP_WITH_DENSE)
         dense/nlp_dense.cpp
         dense/instantiate.cpp
     )
+    if(FATROP_WITH_SOFT)
+        list(APPEND FATROP_SOURCES soft/instantiate_dense.cpp)
+    endif()
 endif()
 
 if(FATROP_WITH_GRAPH)

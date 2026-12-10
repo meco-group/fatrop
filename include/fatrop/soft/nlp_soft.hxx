@@ -1,0 +1,170 @@
+//
+// Copyright (C) 2024 Lander Vanroye, KU Leuven
+//
+
+#ifndef __fatrop_soft_nlp_soft_hxx__
+#define __fatrop_soft_nlp_soft_hxx__
+
+#include "fatrop/common/exception.hpp"
+#include "fatrop/soft/hessian.hpp"
+#include "fatrop/soft/jacobian.hpp"
+#include "fatrop/soft/nlp_soft.hpp"
+#include "fatrop/soft/problem_info.hpp"
+#include <cmath>
+#include <limits>
+
+namespace fatrop
+{
+    template <typename Base>
+    ProblemDims<SoftType<Base>> NlpSoft<Base>::soft_dims(const NlpSp &nlp,
+                                                         const std::vector<SoftConstraint> &soft)
+    {
+        // the bounds decide which sides of a row get a slack
+        ProblemInfo<Base> info(nlp->problem_dims());
+        VecRealAllocated lower(info.number_of_slack_variables);
+        VecRealAllocated upper(info.number_of_slack_variables);
+        nlp->get_bounds(info, lower, upper);
+        std::vector<Index> rows;
+        std::vector<bool> is_upper;
+        for (const SoftConstraint &c : soft)
+        {
+            fatrop_assert_msg(c.row >= 0 && c.row < info.number_of_g_eq_slack,
+                              "NlpSoft: soft row out of range.");
+            for (bool up : {false, true})
+            {
+                if (std::isinf(up ? upper(c.row) : lower(c.row)))
+                    continue;
+                rows.push_back(c.row);
+                is_upper.push_back(up);
+            }
+        }
+        return ProblemDims<SoftType<Base>>(nlp->problem_dims(), rows, is_upper);
+    }
+
+    template <typename Base>
+    NlpSoft<Base>::NlpSoft(const NlpSp &nlp, const std::vector<SoftConstraint> &soft)
+        : nlp_(nlp), dims_(soft_dims(nlp, soft)), nlp_dims_(nlp->nlp_dims()),
+          Z_(dims_.soft_rows.size()), z_(dims_.soft_rows.size())
+    {
+        nlp_dims_.number_of_ineq_constraints += Z_.m();
+        // the slacks follow the order of the soft constraints, lower bound first
+        Index t = 0;
+        for (const SoftConstraint &c : soft)
+            for (bool up : {false, true})
+                if (t < Z_.m() && dims_.soft_rows[t] == c.row && dims_.soft_upper[t] == up)
+                {
+                    Z_(t) = up ? c.Zu : c.Zl;
+                    z_(t) = up ? c.zu : c.zl;
+                    t++;
+                }
+    }
+
+    // The base problem sees the first info.offset_soft_slack entries of the slack vector.
+
+    template <typename Base>
+    void NlpSoft<Base>::eval_slack_gradient(const Info &info, const Scalar objective_scale,
+                                            const VecRealView &primal_s,
+                                            VecRealView &grad_s) const
+    {
+        info.slack_t(grad_s) = objective_scale * (Z_ * info.slack_t(primal_s) + z_);
+    }
+
+    template <typename Base>
+    Index NlpSoft<Base>::eval_lag_hess(const Info &info, const Scalar objective_scale,
+                                       const VecRealView &primal_x, const VecRealView &primal_s,
+                                       const VecRealView &lam, Hessian<SoftType<Base>> &hess)
+    {
+        hess.Ht = Z_;
+        return nlp_->eval_lag_hess(info.base, objective_scale, primal_x,
+                                   info.slack_base(primal_s), lam, hess);
+    }
+
+    template <typename Base>
+    Index NlpSoft<Base>::eval_constr_jac(const Info &info, const VecRealView &primal_x,
+                                         const VecRealView &primal_s,
+                                         Jacobian<SoftType<Base>> &jac)
+    {
+        return nlp_->eval_constr_jac(info.base, primal_x, info.slack_base(primal_s), jac);
+    }
+
+    template <typename Base>
+    Index NlpSoft<Base>::eval_derivatives(const Info &info, const Scalar objective_scale,
+                                          const VecRealView &primal_x,
+                                          const VecRealView &primal_s, const VecRealView &lam,
+                                          VecRealView &grad_x, VecRealView &grad_s,
+                                          Jacobian<SoftType<Base>> &jac,
+                                          Hessian<SoftType<Base>> &hess)
+    {
+        VecRealView grad_s_base = info.slack_base(grad_s);
+        hess.Ht = Z_;
+        Index ret = nlp_->eval_derivatives(info.base, objective_scale, primal_x,
+                                           info.slack_base(primal_s), lam, grad_x, grad_s_base,
+                                           jac, hess);
+        eval_slack_gradient(info, objective_scale, primal_s, grad_s);
+        return ret;
+    }
+
+    template <typename Base>
+    Index NlpSoft<Base>::eval_constraint_violation(const Info &info, const VecRealView &primal_x,
+                                                   const VecRealView &primal_s,
+                                                   VecRealView &res)
+    {
+        Index ret =
+            nlp_->eval_constraint_violation(info.base, primal_x, info.slack_base(primal_s), res);
+        info.soft_slack_scatter(info.slack_t(primal_s), 1.0, res);
+        return ret;
+    }
+
+    template <typename Base>
+    Index NlpSoft<Base>::eval_objective_gradient(const Info &info, const Scalar objective_scale,
+                                                 const VecRealView &primal_x,
+                                                 const VecRealView &primal_s,
+                                                 VecRealView &grad_x, VecRealView &grad_s)
+    {
+        VecRealView grad_s_base = info.slack_base(grad_s);
+        Index ret = nlp_->eval_objective_gradient(info.base, objective_scale, primal_x,
+                                                  info.slack_base(primal_s), grad_x, grad_s_base);
+        eval_slack_gradient(info, objective_scale, primal_s, grad_s);
+        return ret;
+    }
+
+    template <typename Base>
+    Index NlpSoft<Base>::eval_objective(const Info &info, const Scalar objective_scale,
+                                        const VecRealView &primal_x, const VecRealView &primal_s,
+                                        Scalar &res)
+    {
+        Index ret = nlp_->eval_objective(info.base, objective_scale, primal_x,
+                                         info.slack_base(primal_s), res);
+        const VecRealView t = info.slack_t(primal_s);
+        res += objective_scale * sum((0.5 * Z_ * t + z_) * t);
+        return ret;
+    }
+
+    template <typename Base>
+    Index NlpSoft<Base>::get_bounds(const Info &info, VecRealView &lower_bounds,
+                                    VecRealView &upper_bounds)
+    {
+        VecRealView lower_base = info.slack_base(lower_bounds);
+        VecRealView upper_base = info.slack_base(upper_bounds);
+        Index ret = nlp_->get_bounds(info.base, lower_base, upper_base);
+        info.slack_t(lower_bounds) = 0.;
+        info.slack_t(upper_bounds) = std::numeric_limits<Scalar>::infinity();
+        return ret;
+    }
+
+    template <typename Base>
+    Index NlpSoft<Base>::get_initial_primal(const Info &info, VecRealView &primal_x)
+    {
+        return nlp_->get_initial_primal(info.base, primal_x);
+    }
+
+    template <typename Base>
+    void NlpSoft<Base>::apply_retraction(const Info &info, const VecRealView &primal_x,
+                                         const VecRealView &delta_primal_x, const Scalar alpha,
+                                         VecRealView &primal_x_next)
+    {
+        nlp_->apply_retraction(info.base, primal_x, delta_primal_x, alpha, primal_x_next);
+    }
+} // namespace fatrop
+
+#endif // __fatrop_soft_nlp_soft_hxx__
