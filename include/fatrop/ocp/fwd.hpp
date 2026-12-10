@@ -25,7 +25,6 @@ namespace fatrop
     template <typename ProblemType> class PdSystemResto;
     template <> class PdSystemResto<OcpType>;
     template <typename T> class PdSolverResto;
-    template <> class PdSolverResto<OcpType>;
 } // namespace fatrop
 
 #endif // __fatrop_ocp_fwd_hpp__

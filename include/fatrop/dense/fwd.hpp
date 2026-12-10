@@ -25,7 +25,6 @@ namespace fatrop
     template <typename ProblemType> class PdSystemResto;
     template <> class PdSystemResto<DenseType>;
     template <typename T> class PdSolverResto;
-    template <> class PdSolverResto<DenseType>;
 } // namespace fatrop
 
 #endif // __fatrop_dense_fwd_hpp__
