@@ -19,8 +19,8 @@ namespace fatrop
     void slack_hessian_add_diagonal(const ProblemInfo<SoftType<Base>> &info,
                                     Hessian<SoftType<Base>> &hess, const VecRealView &d)
     {
-        hess.Hs = hess.Hs + d.block(info.offset_soft_slack, 0);
-        hess.Ht = hess.Ht + d.block(info.number_of_soft_slack_variables, info.offset_soft_slack);
+        hess.Hs = hess.Hs + info.slack_base(d);
+        hess.Ht = hess.Ht + info.slack_t(d);
     }
 
     template <typename Base>

@@ -34,13 +34,10 @@ namespace fatrop
     void PdSolverResto<SoftType<Base>>::reduce(LinearSystem<PdSystemResto<SoftType<Base>>> &ls)
     {
         const ProblemInfo<RestoType<SoftType<Base>>> &info = ls.info_;
-        const Index n_pn = 2 * info.number_of_eq_constraints;
-        internal::resto_reduce(info, ls.D_x_.block(n_pn, info.offset_slack_p),
-                               ls.Sl_i_.block(n_pn, info.offset_p),
-                               ls.Zl_i_.block(n_pn, info.offset_p),
-                               ls.rhs_f_s_.block(n_pn, info.offset_p),
-                               ls.rhs_cl_.block(n_pn, info.offset_p), ls.D_e_, ls.rhs_g_,
-                               X_inverse_, ss_, D_e_orig_, rhs_g_orig_);
+        internal::resto_reduce(info, info.slack_pn(info.spn(ls.D_x_)), info.slack_pn(ls.Sl_i_),
+                               info.slack_pn(ls.Zl_i_), info.slack_pn(ls.rhs_f_s_),
+                               info.slack_pn(ls.rhs_cl_), ls.D_e_, ls.rhs_g_, X_inverse_, ss_,
+                               D_e_orig_, rhs_g_orig_);
     }
 
     template <typename Base>
@@ -48,15 +45,12 @@ namespace fatrop
                                                  VecRealView &x)
     {
         const ProblemInfo<RestoType<SoftType<Base>>> &info = ls.info_;
-        const Index n_eq = info.number_of_eq_constraints;
-        const Index n_pn = 2 * n_eq;
-        VecRealView pn = x.block(n_pn, info.pd_resto_offset_pn);
-        VecRealView zl = x.block(n_pn, info.pd_resto_offset_zl_pn);
-        VecRealView zu = x.block(n_pn, info.pd_resto_offset_zu_pn);
-        internal::resto_dereduce(info, X_inverse_, ss_, ls.Sl_i_.block(n_pn, info.offset_p),
-                                 ls.Zl_i_.block(n_pn, info.offset_p),
-                                 ls.rhs_cl_.block(n_pn, info.offset_p),
-                                 x.block(n_eq, info.pd_orig_offset_mult), pn, zl);
+        VecRealView pn = info.pd_resto_pn(x);
+        VecRealView zl = info.pd_resto_zl_pn(x);
+        VecRealView zu = info.pd_resto_zu_pn(x);
+        internal::resto_dereduce(info, X_inverse_, ss_, info.slack_pn(ls.Sl_i_),
+                                 info.slack_pn(ls.Zl_i_), info.slack_pn(ls.rhs_cl_),
+                                 info.pd_orig_mult(x), pn, zl);
         zu = 0.;
     }
 
@@ -67,7 +61,7 @@ namespace fatrop
         reduce(ls);
         LinearSystem<PdSystemType<SoftType<Base>>> ls_orig =
             ls.soft_system(false, D_e_orig_, rhs_g_orig_);
-        VecRealView x_orig = x.block(ls.info_.pd_resto_offset_pn, 0);
+        VecRealView x_orig = ls.info_.pd_resto_soft(x);
         LinsolReturnFlag ret = orig_solver_->solve_once(ls_orig, x_orig);
         dereduce(ls, x);
         return ret;
@@ -80,7 +74,7 @@ namespace fatrop
         reduce(ls);
         LinearSystem<PdSystemType<SoftType<Base>>> ls_orig =
             ls.soft_system(false, D_e_orig_, rhs_g_orig_);
-        VecRealView x_orig = x.block(ls.info_.pd_resto_offset_pn, 0);
+        VecRealView x_orig = ls.info_.pd_resto_soft(x);
         orig_solver_->solve_rhs(ls_orig, x_orig);
         dereduce(ls, x);
     }

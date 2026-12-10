@@ -37,11 +37,9 @@ namespace fatrop
     {
         const ProblemInfo<SoftType<Base>> &info = ls.info_;
         const Index n_t = info.number_of_soft_slack_variables;
-        const Index o_t = info.offset_soft_slack;
-        internal::slack_reduce(ls.D_x_.block(n_t, info.offset_slack + o_t) + ls.hess_.Ht,
-                               ls.Sl_i_.block(n_t, o_t), ls.Zl_i_.block(n_t, o_t),
-                               ls.rhs_f_s_.block(n_t, o_t), ls.rhs_cl_.block(n_t, o_t),
-                               X_inverse_, ss_);
+        internal::slack_reduce(info.t(ls.D_x_) + ls.hess_.Ht, info.slack_t(ls.Sl_i_),
+                               info.slack_t(ls.Zl_i_), info.slack_t(ls.rhs_f_s_),
+                               info.slack_t(ls.rhs_cl_), X_inverse_, ss_);
         D_e_base_ = ls.D_e_;
         rhs_g_base_ = ls.rhs_g_;
         for (Index j = 0; j < n_t; j++)
@@ -57,16 +55,13 @@ namespace fatrop
                                                 VecRealView &x)
     {
         const ProblemInfo<SoftType<Base>> &info = ls.info_;
-        const Index n_t = info.number_of_soft_slack_variables;
-        const Index o_t = info.offset_soft_slack;
-        VecRealView t = x.block(n_t, info.pd_orig_offset_soft_slack);
-        VecRealView zl = x.block(n_t, info.pd_orig_offset_soft_zl);
-        VecRealView zu = x.block(n_t, info.pd_orig_offset_soft_zu);
+        VecRealView t = info.pd_orig_t(x);
+        VecRealView zl = info.pd_orig_zl_t(x);
+        VecRealView zu = info.pd_orig_zu_t(x);
         t = 0.;
-        info.soft_slack_gather(
-            x.block(info.number_of_eq_constraints, info.pd_orig_offset_mult), 1.0, t);
-        internal::slack_dereduce(X_inverse_, ss_, ls.Sl_i_.block(n_t, o_t),
-                                 ls.Zl_i_.block(n_t, o_t), ls.rhs_cl_.block(n_t, o_t), t, zl);
+        info.soft_slack_gather(info.pd_orig_mult(x), 1.0, t);
+        internal::slack_dereduce(X_inverse_, ss_, info.slack_t(ls.Sl_i_), info.slack_t(ls.Zl_i_),
+                                 info.slack_t(ls.rhs_cl_), t, zl);
         zu = 0.;
     }
 
@@ -77,7 +72,7 @@ namespace fatrop
     {
         reduce(ls);
         LinearSystem<PdSystemType<Base>> ls_base = ls.base_system(D_e_base_, rhs_g_base_);
-        VecRealView x_base = x.block(ls.info_.pd_orig_offset_soft_slack, 0);
+        VecRealView x_base = ls.info_.pd_orig_base(x);
         LinsolReturnFlag ret = base_solver_->solve_once(ls_base, x_base);
         dereduce(ls, x);
         return ret;
@@ -90,7 +85,7 @@ namespace fatrop
     {
         reduce(ls);
         LinearSystem<PdSystemType<Base>> ls_base = ls.base_system(D_e_base_, rhs_g_base_);
-        VecRealView x_base = x.block(ls.info_.pd_orig_offset_soft_slack, 0);
+        VecRealView x_base = ls.info_.pd_orig_base(x);
         base_solver_->solve_rhs(ls_base, x_base);
         dereduce(ls, x);
     }

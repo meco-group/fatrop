@@ -66,9 +66,7 @@ namespace fatrop
                                             const VecRealView &primal_s,
                                             VecRealView &grad_s) const
     {
-        const Index n_t = info.number_of_soft_slack_variables;
-        grad_s.block(n_t, info.offset_soft_slack) =
-            objective_scale * (Z_ * primal_s.block(n_t, info.offset_soft_slack) + z_);
+        info.slack_t(grad_s) = objective_scale * (Z_ * info.slack_t(primal_s) + z_);
     }
 
     template <typename Base>
@@ -78,7 +76,7 @@ namespace fatrop
     {
         hess.Ht = Z_;
         return nlp_->eval_lag_hess(info.base, objective_scale, primal_x,
-                                   primal_s.block(info.offset_soft_slack, 0), lam, hess);
+                                   info.slack_base(primal_s), lam, hess);
     }
 
     template <typename Base>
@@ -86,8 +84,7 @@ namespace fatrop
                                          const VecRealView &primal_s,
                                          Jacobian<SoftType<Base>> &jac)
     {
-        return nlp_->eval_constr_jac(info.base, primal_x,
-                                     primal_s.block(info.offset_soft_slack, 0), jac);
+        return nlp_->eval_constr_jac(info.base, primal_x, info.slack_base(primal_s), jac);
     }
 
     template <typename Base>
@@ -98,11 +95,11 @@ namespace fatrop
                                           Jacobian<SoftType<Base>> &jac,
                                           Hessian<SoftType<Base>> &hess)
     {
-        VecRealView grad_s_base = grad_s.block(info.offset_soft_slack, 0);
+        VecRealView grad_s_base = info.slack_base(grad_s);
         hess.Ht = Z_;
         Index ret = nlp_->eval_derivatives(info.base, objective_scale, primal_x,
-                                           primal_s.block(info.offset_soft_slack, 0), lam,
-                                           grad_x, grad_s_base, jac, hess);
+                                           info.slack_base(primal_s), lam, grad_x, grad_s_base,
+                                           jac, hess);
         eval_slack_gradient(info, objective_scale, primal_s, grad_s);
         return ret;
     }
@@ -112,10 +109,9 @@ namespace fatrop
                                                    const VecRealView &primal_s,
                                                    VecRealView &res)
     {
-        Index ret = nlp_->eval_constraint_violation(
-            info.base, primal_x, primal_s.block(info.offset_soft_slack, 0), res);
-        info.soft_slack_scatter(
-            primal_s.block(info.number_of_soft_slack_variables, info.offset_soft_slack), 1.0, res);
+        Index ret =
+            nlp_->eval_constraint_violation(info.base, primal_x, info.slack_base(primal_s), res);
+        info.soft_slack_scatter(info.slack_t(primal_s), 1.0, res);
         return ret;
     }
 
@@ -125,10 +121,9 @@ namespace fatrop
                                                  const VecRealView &primal_s,
                                                  VecRealView &grad_x, VecRealView &grad_s)
     {
-        VecRealView grad_s_base = grad_s.block(info.offset_soft_slack, 0);
+        VecRealView grad_s_base = info.slack_base(grad_s);
         Index ret = nlp_->eval_objective_gradient(info.base, objective_scale, primal_x,
-                                                  primal_s.block(info.offset_soft_slack, 0),
-                                                  grad_x, grad_s_base);
+                                                  info.slack_base(primal_s), grad_x, grad_s_base);
         eval_slack_gradient(info, objective_scale, primal_s, grad_s);
         return ret;
     }
@@ -139,9 +134,8 @@ namespace fatrop
                                         Scalar &res)
     {
         Index ret = nlp_->eval_objective(info.base, objective_scale, primal_x,
-                                         primal_s.block(info.offset_soft_slack, 0), res);
-        const VecRealView t =
-            primal_s.block(info.number_of_soft_slack_variables, info.offset_soft_slack);
+                                         info.slack_base(primal_s), res);
+        const VecRealView t = info.slack_t(primal_s);
         res += objective_scale * sum((0.5 * Z_ * t + z_) * t);
         return ret;
     }
@@ -150,12 +144,11 @@ namespace fatrop
     Index NlpSoft<Base>::get_bounds(const Info &info, VecRealView &lower_bounds,
                                     VecRealView &upper_bounds)
     {
-        VecRealView lower_base = lower_bounds.block(info.offset_soft_slack, 0);
-        VecRealView upper_base = upper_bounds.block(info.offset_soft_slack, 0);
+        VecRealView lower_base = info.slack_base(lower_bounds);
+        VecRealView upper_base = info.slack_base(upper_bounds);
         Index ret = nlp_->get_bounds(info.base, lower_base, upper_base);
-        lower_bounds.block(info.number_of_soft_slack_variables, info.offset_soft_slack) = 0.;
-        upper_bounds.block(info.number_of_soft_slack_variables, info.offset_soft_slack) =
-            std::numeric_limits<Scalar>::infinity();
+        info.slack_t(lower_bounds) = 0.;
+        info.slack_t(upper_bounds) = std::numeric_limits<Scalar>::infinity();
         return ret;
     }
 

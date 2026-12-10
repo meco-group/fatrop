@@ -25,12 +25,11 @@ namespace fatrop
                                                  const VecRealView &mult_eq, Scalar alpha,
                                                  const VecRealView &y, VecRealView &out)
     {
-        const Index n_t = info.number_of_soft_slack_variables;
-        VecRealView out_s = out.block(info.offset_soft_slack, 0);
-        slack_jacobian_transpose_apply_on_right(info.base, mult_eq, alpha,
-                                                y.block(info.offset_soft_slack, 0), out_s);
-        VecRealView out_t = out.block(n_t, info.offset_soft_slack);
-        out_t = alpha * y.block(n_t, info.offset_soft_slack);
+        VecRealView out_s = info.slack_base(out);
+        slack_jacobian_transpose_apply_on_right(info.base, mult_eq, alpha, info.slack_base(y),
+                                                out_s);
+        VecRealView out_t = info.slack_t(out);
+        out_t = alpha * info.slack_t(y);
         info.soft_slack_gather(mult_eq, 1.0, out_t);
     }
 

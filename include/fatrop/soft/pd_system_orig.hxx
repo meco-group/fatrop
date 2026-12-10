@@ -37,38 +37,32 @@ namespace fatrop
     LinearSystem<PdSystemType<SoftType<Base>>>::base_system(const VecRealView &D_e,
                                                             VecRealView &rhs_g)
     {
-        const ProblemInfo<Base> &base = info_.base;
-        const Index n_s = base.number_of_slack_variables;
-        VecRealView rhs_f_s = rhs_f_s_.block(n_s, 0);
-        VecRealView rhs_cl = rhs_cl_.block(n_s, 0);
-        VecRealView rhs_cu = rhs_cu_.block(n_s, 0);
+        VecRealView rhs_f_s = info_.slack_base(rhs_f_s_);
+        VecRealView rhs_cl = info_.slack_base(rhs_cl_);
+        VecRealView rhs_cu = info_.slack_base(rhs_cu_);
         return LinearSystem<PdSystemType<Base>>(
-            base, jac_, hess_, D_x_.block(base.number_of_tangent_variables + n_s, 0), De_is_zero_,
-            D_e, Sl_i_.block(n_s, 0), Su_i_.block(n_s, 0), Zl_i_.block(n_s, 0),
-            Zu_i_.block(n_s, 0), rhs_f_x_, rhs_f_s, rhs_g, rhs_cl, rhs_cu);
+            info_.base, jac_, hess_, info_.xs_base(D_x_), De_is_zero_, D_e,
+            info_.slack_base(Sl_i_), info_.slack_base(Su_i_), info_.slack_base(Zl_i_),
+            info_.slack_base(Zu_i_), rhs_f_x_, rhs_f_s, rhs_g, rhs_cl, rhs_cu);
     }
 
     template <typename Base>
     void LinearSystem<PdSystemType<SoftType<Base>>>::get_rhs(VecRealView &out)
     {
-        const Index n_t = info_.number_of_soft_slack_variables;
-        const Index o_t = info_.offset_soft_slack;
-        VecRealView out_base = out.block(info_.pd_orig_offset_soft_slack, 0);
+        VecRealView out_base = info_.pd_orig_base(out);
         base_system(D_e_, rhs_g_).get_rhs(out_base);
-        out.block(n_t, info_.pd_orig_offset_soft_slack) = rhs_f_s_.block(n_t, o_t);
-        out.block(n_t, info_.pd_orig_offset_soft_zl) = rhs_cl_.block(n_t, o_t);
-        out.block(n_t, info_.pd_orig_offset_soft_zu) = rhs_cu_.block(n_t, o_t);
+        info_.pd_orig_t(out) = info_.slack_t(rhs_f_s_);
+        info_.pd_orig_zl_t(out) = info_.slack_t(rhs_cl_);
+        info_.pd_orig_zu_t(out) = info_.slack_t(rhs_cu_);
     }
 
     template <typename Base>
     void LinearSystem<PdSystemType<SoftType<Base>>>::set_rhs(const VecRealView &in)
     {
-        const Index n_t = info_.number_of_soft_slack_variables;
-        const Index o_t = info_.offset_soft_slack;
-        base_system(D_e_, rhs_g_).set_rhs(in.block(info_.pd_orig_offset_soft_slack, 0));
-        rhs_f_s_.block(n_t, o_t) = in.block(n_t, info_.pd_orig_offset_soft_slack);
-        rhs_cl_.block(n_t, o_t) = in.block(n_t, info_.pd_orig_offset_soft_zl);
-        rhs_cu_.block(n_t, o_t) = in.block(n_t, info_.pd_orig_offset_soft_zu);
+        base_system(D_e_, rhs_g_).set_rhs(info_.pd_orig_base(in));
+        info_.slack_t(rhs_f_s_) = info_.pd_orig_t(in);
+        info_.slack_t(rhs_cl_) = info_.pd_orig_zl_t(in);
+        info_.slack_t(rhs_cu_) = info_.pd_orig_zu_t(in);
     }
 
     //    [ K_base    T^T  ] [ x_base ] = [ -rhs_base ]
@@ -80,28 +74,22 @@ namespace fatrop
                                                                     const VecRealView &y,
                                                                     VecRealView &out)
     {
-        const Index n_base = info_.pd_orig_offset_soft_slack;
-        const Index n_t = info_.number_of_soft_slack_variables;
-        const Index o_t = info_.offset_soft_slack;
-        VecRealView out_base = out.block(n_base, 0);
+        VecRealView out_base = info_.pd_orig_base(out);
         base_system(D_e_, rhs_g_)
-            .apply_on_right(x.block(n_base, 0), alpha, y.block(n_base, 0), out_base);
-        const VecRealView t = x.block(n_t, info_.pd_orig_offset_soft_slack);
-        const VecRealView mult =
-            x.block(info_.number_of_eq_constraints, info_.pd_orig_offset_mult);
-        VecRealView out_mult =
-            out.block(info_.number_of_eq_constraints, info_.pd_orig_offset_mult);
-        VecRealView out_t = out.block(n_t, info_.pd_orig_offset_soft_slack);
-        VecRealView out_zl = out.block(n_t, info_.pd_orig_offset_soft_zl);
-        VecRealView out_zu = out.block(n_t, info_.pd_orig_offset_soft_zu);
-        out_t = alpha * y.block(n_t, info_.pd_orig_offset_soft_slack);
-        out_zl = alpha * y.block(n_t, info_.pd_orig_offset_soft_zl);
-        out_zu = alpha * y.block(n_t, info_.pd_orig_offset_soft_zu);
-        internal::slack_apply_on_right(
-            D_x_.block(n_t, info_.offset_slack + o_t) + hess_.Ht, Sl_i_.block(n_t, o_t),
-            Su_i_.block(n_t, o_t), Zl_i_.block(n_t, o_t), Zu_i_.block(n_t, o_t), t,
-            x.block(n_t, info_.pd_orig_offset_soft_zl), x.block(n_t, info_.pd_orig_offset_soft_zu),
-            out_t, out_zl, out_zu);
+            .apply_on_right(info_.pd_orig_base(x), alpha, info_.pd_orig_base(y), out_base);
+        const VecRealView t = info_.pd_orig_t(x);
+        const VecRealView mult = info_.pd_orig_mult(x);
+        VecRealView out_mult = info_.pd_orig_mult(out);
+        VecRealView out_t = info_.pd_orig_t(out);
+        VecRealView out_zl = info_.pd_orig_zl_t(out);
+        VecRealView out_zu = info_.pd_orig_zu_t(out);
+        out_t = alpha * info_.pd_orig_t(y);
+        out_zl = alpha * info_.pd_orig_zl_t(y);
+        out_zu = alpha * info_.pd_orig_zu_t(y);
+        internal::slack_apply_on_right(info_.t(D_x_) + hess_.Ht, info_.slack_t(Sl_i_),
+                                       info_.slack_t(Su_i_), info_.slack_t(Zl_i_),
+                                       info_.slack_t(Zu_i_), t, info_.pd_orig_zl_t(x),
+                                       info_.pd_orig_zu_t(x), out_t, out_zl, out_zu);
         info_.soft_slack_gather(mult, 1.0, out_t);
         info_.soft_slack_scatter(t, 1.0, out_mult);
     }
