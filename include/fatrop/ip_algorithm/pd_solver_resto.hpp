@@ -2,42 +2,58 @@
 // Copyright (C) 2024 Lander Vanroye, KU Leuven
 //
 
-#ifndef __fatrop_ip_algorithm_pd_solver_orig__
-#define __fatrop_ip_algorithm_pd_solver_orig__
+#ifndef __fatrop_ip_algorithm_pd_solver_resto__
+#define __fatrop_ip_algorithm_pd_solver_resto__
 
-#include "fatrop/linear_algebra/linear_solver.hpp"
 #include "fatrop/ip_algorithm/pd_system_orig.hpp"
+#include "fatrop/ip_algorithm/pd_system_resto.hpp"
+#include "fatrop/linear_algebra/linear_solver.hpp"
+#include "fatrop/linear_algebra/vector.hpp"
 #include "fatrop/nlp/fwd.hpp"
+#include <memory>
 
 namespace fatrop
 {
+    template <typename ProblemType> class PdSolverOrig;
+
     /**
-     * @brief Primal-dual solver for the original problem formulation.
-     * 
-     * This class is intended to implement a linear solver for the primal-dual system
-     * arising in interior point methods for the original problem formulation.
-     * 
+     * @brief Primal-dual solver for the restoration phase.
+     *
+     * Eliminates the p and n slacks of the restoration phase, which turns the system into the
+     * primal-dual system of the original problem with a modified D_e and g, and solves that one
+     * with PdSolverOrig<ProblemType>.
+     *
+     * The restoration phase system is laid out as [x, s, p, n, lam, zl, zu], with offsets
+     * pd_resto_offset_* in ProblemInfo<ProblemType>, and the original system as
+     * [x, s, lam, zl, zu], with offsets pd_orig_offset_*.
+     *
      * @tparam ProblemType The type of optimization problem being solved.
      */
-    template<typename ProblemType>
-    class PdSolverResto;
-    // : public LinearSolver<PdSolverOrig<ProblemType>, PdSystemType<ProblemType>>
-    // {
-    //     /**
-    //      * @brief Solve the linear system once.
-    //      * @param ls The primal-dual system to solve.
-    //      * @param x The solution vector.
-    //      * @return LinsolReturnFlag Indicating the success or failure of the solve.
-    //      */
-    //     LinsolReturnFlag solve_once_impl(PdSystemType<ProblemType> &ls, VecRealView &x);
+    template <typename ProblemType>
+    class PdSolverResto
+        : public LinearSolver<PdSolverResto<ProblemType>, PdSystemResto<ProblemType>>
+    {
+    public:
+        PdSolverResto(const ProblemInfo<ProblemType> &info,
+                      const std::shared_ptr<PdSolverOrig<ProblemType>> &orig_solver);
+        LinsolReturnFlag solve_once_impl(LinearSystem<PdSystemResto<ProblemType>> &ls,
+                                         VecRealView &x);
+        void reduce(LinearSystem<PdSystemResto<ProblemType>> &ls);
+        void dereduce(LinearSystem<PdSystemResto<ProblemType>> &ls, VecRealView &x);
+        void solve_rhs_impl(LinearSystem<PdSystemResto<ProblemType>> &ls, VecRealView &x);
 
-    //     /**
-    //      * @brief Solve the system for a new right-hand side.
-    //      * @param ls The primal-dual system to solve.
-    //      * @param x The solution vector.
-    //      */
-    //     void solve_rhs_impl(PdSystemType<ProblemType> &ls, VecRealView &x);
-    // };
+    private:
+        /// The original system, with D_e and g of the reduced system.
+        LinearSystem<PdSystemType<ProblemType>>
+        orig_system(LinearSystem<PdSystemResto<ProblemType>> &ls);
+
+        const std::shared_ptr<PdSolverOrig<ProblemType>> orig_solver_;
+        VecRealAllocated D_e_orig_;
+        VecRealAllocated rhs_g_orig_;
+        VecRealAllocated X_inverse_; ///< [p; n]
+        VecRealAllocated ss_;        ///< [p; n]
+        VecRealAllocated x_orig_;
+    };
 } // namespace fatrop
 
-#endif //__fatrop_ip_algorithm_pd_solver_orig__
+#endif //__fatrop_ip_algorithm_pd_solver_resto__
