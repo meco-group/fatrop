@@ -122,7 +122,7 @@ namespace fatrop
     }
     template <typename ProblemType> const VecRealView IpIterate<ProblemType>::constr_viol_ineq()
     {
-        return constr_viol().block(info_->number_of_g_eq_slack, info_->offset_g_eq_slack);
+        return info_->g_eq_slack(constr_viol());
     }
     template <typename ProblemType>
     const VecRealView &IpIterate<ProblemType>::dual_infeasibility_x()

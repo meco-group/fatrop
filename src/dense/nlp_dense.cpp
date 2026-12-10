@@ -52,9 +52,9 @@ Index NlpDense::eval_constraint_violation(const DenseInfo &info, const VecRealVi
     if (info.dims.ng_ineq > 0)
         dense_->eval_gineq(primal_x.data(), res_p + info.offset_g_eq_slack);
     // subtract slacks so the slack-equality block is g_ineq(x) - s
-    res.block(info.number_of_g_eq_slack, info.offset_g_eq_slack) =
-        res.block(info.number_of_g_eq_slack, info.offset_g_eq_slack) -
-        primal_s.block(info.number_of_g_eq_slack, 0);
+    info.g_eq_slack(res) =
+        info.g_eq_slack(res) -
+        info.slack_s(primal_s);
     return 0;
 }
 
@@ -63,7 +63,7 @@ Index NlpDense::eval_objective_gradient(const DenseInfo &info, const Scalar obje
                                         const VecRealView & /*primal_s*/, VecRealView &grad_x,
                                         VecRealView &grad_s)
 {
-    grad_s.block(info.number_of_g_eq_slack, 0) = 0;
+    info.slack_s(grad_s) = 0;
     return dense_->eval_grad(&objective_scale, primal_x.data(), grad_x.data());
 }
 

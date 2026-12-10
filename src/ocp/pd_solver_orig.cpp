@@ -26,45 +26,40 @@ PdSolverOrig<OcpType>::PdSolverOrig(const ProblemInfo<OcpType> &info,
 }
 void PdSolverOrig<OcpType>::reduce(LinearSystem<PdSystemType<OcpType>> &ls)
 {
-    VecRealView gi =
-        ls.rhs_g_.block(ls.info_.number_of_slack_variables, ls.info_.offset_g_eq_slack);
+    VecRealView gi = ls.info_.g_eq_slack(ls.rhs_g_);
     // Cache the bound-slack reciprocals for reuse here and in dereduce().
     sl_inverse_ = 1. / ls.Sl_i_;
     su_inverse_ = 1. / ls.Su_i_;
     sigma_inverse_ =
-        1. / (ls.D_x_.block(ls.info_.number_of_slack_variables, ls.info_.offset_slack) +
+        1. / (ls.info_.s(ls.D_x_) +
               ls.hess_.Hs +
               sl_inverse_ * ls.Zl_i_ + su_inverse_ * ls.Zu_i_);
     ss_ = ls.rhs_f_s_ + sl_inverse_ * ls.rhs_cl_ - su_inverse_ * ls.rhs_cu_;
-    D_ii_ = sigma_inverse_ + ls.D_e_.block(ls.info_.number_of_g_eq_slack, ls.info_.offset_g_eq_slack);
+    D_ii_ = sigma_inverse_ + ls.info_.g_eq_slack(ls.D_e_);
     g_ii_ = gi + sigma_inverse_ * ss_;
 
-    gg_.block(ls.info_.number_of_g_eq_path, ls.info_.offset_g_eq_path) =
-        ls.rhs_g_.block(ls.info_.number_of_g_eq_path, ls.info_.offset_g_eq_path);
-    gg_.block(ls.info_.number_of_g_eq_dyn, ls.info_.offset_g_eq_dyn) =
-        ls.rhs_g_.block(ls.info_.number_of_g_eq_dyn, ls.info_.offset_g_eq_dyn);
-    gg_.block(ls.info_.number_of_g_eq_slack, ls.info_.offset_g_eq_slack) = g_ii_;
+    ls.info_.g_eq_path(gg_) = ls.info_.g_eq_path(ls.rhs_g_);
+    ls.info_.g_eq_dyn(gg_) = ls.info_.g_eq_dyn(ls.rhs_g_);
+    ls.info_.g_eq_slack(gg_) = g_ii_;
 }
 void PdSolverOrig<OcpType>::dereduce(LinearSystem<PdSystemType<OcpType>> &ls, VecRealView &x)
 {
     // set x
-    x.block(ls.info_.number_of_tangent_variables, ls.info_.pd_orig_offset_primal) = x_aug_;
+    ls.info_.pd_orig_x(x) = x_aug_;
     // set mult
-    x.block(ls.info_.number_of_eq_constraints, ls.info_.pd_orig_offset_mult) = mult_aug_;
+    ls.info_.pd_orig_mult(x) = mult_aug_;
     // set s
-    VecRealView mult_i =
-        mult_aug_.block(ls.info_.number_of_slack_variables, ls.info_.offset_g_eq_slack);
-    x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_slack) =
-        sigma_inverse_ * (mult_i - ss_);
+    VecRealView mult_i = ls.info_.g_eq_slack(mult_aug_);
+    ls.info_.pd_orig_s(x) = sigma_inverse_ * (mult_i - ss_);
     // set zl and zu
-    x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_zl) =
+    ls.info_.pd_orig_zl(x) =
         sl_inverse_ *
         (-ls.rhs_cl_ -
-         ls.Zl_i_ * x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_slack));
-    x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_zu) =
+         ls.Zl_i_ * ls.info_.pd_orig_s(x));
+    ls.info_.pd_orig_zu(x) =
         su_inverse_ *
         (-ls.rhs_cu_ +
-         ls.Zu_i_ * x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_slack));
+         ls.Zu_i_ * ls.info_.pd_orig_s(x));
 }
 LinsolReturnFlag PdSolverOrig<OcpType>::solve_once_impl(LinearSystem<PdSystemType<OcpType>> &ls,
                                                         VecRealView &x)
@@ -107,7 +102,7 @@ LinsolReturnFlag PdSolverOrig<OcpType>::solve_once_impl(LinearSystem<PdSystemTyp
         ret = aug_system_solver_->solve(ls.info_, ls.jac_, ls.hess_, ls.D_x_, D_ii_, ls.rhs_f_x_,
                                         gg_, x_aug_, mult_aug_);
     else
-        ret = aug_system_solver_->solve(ls.info_, ls.jac_, ls.hess_, ls.D_x_, ls.D_e_.block(ls.info_.number_of_g_eq_path, ls.info_.offset_g_eq_path), D_ii_,
+        ret = aug_system_solver_->solve(ls.info_, ls.jac_, ls.hess_, ls.D_x_, ls.info_.g_eq_path(ls.D_e_), D_ii_,
                                         ls.rhs_f_x_, gg_, x_aug_, mult_aug_);
     dereduce(ls, x);
     return ret;
@@ -119,7 +114,7 @@ void PdSolverOrig<OcpType>::solve_rhs_impl(LinearSystem<PdSystemType<OcpType>> &
         aug_system_solver_->solve_rhs(ls.info_, ls.jac_, ls.hess_, D_ii_, ls.rhs_f_x_, gg_, x_aug_,
                                       mult_aug_);
     else
-        aug_system_solver_->solve_rhs(ls.info_, ls.jac_, ls.hess_, ls.D_e_.block(ls.info_.number_of_g_eq_path, ls.info_.offset_g_eq_path), D_ii_, ls.rhs_f_x_, gg_,
+        aug_system_solver_->solve_rhs(ls.info_, ls.jac_, ls.hess_, ls.info_.g_eq_path(ls.D_e_), D_ii_, ls.rhs_f_x_, gg_,
                                       x_aug_, mult_aug_);
     dereduce(ls, x);
 }

@@ -33,20 +33,20 @@ Index LinearSystem<PdSystemType<GraphProblem>>::m(const ProblemInfo<GraphProblem
 
 void LinearSystem<PdSystemType<GraphProblem>>::get_rhs(VecRealView &out)
 {
-    out.block(info_.number_of_tangent_variables, info_.pd_orig_offset_primal) = rhs_f_x_;
-    out.block(info_.number_of_slack_variables, info_.pd_orig_offset_slack) = rhs_f_s_;
-    out.block(info_.number_of_eq_constraints, info_.pd_orig_offset_mult) = rhs_g_;
-    out.block(info_.number_of_slack_variables, info_.pd_orig_offset_zl) = rhs_cl_;
-    out.block(info_.number_of_slack_variables, info_.pd_orig_offset_zu) = rhs_cu_;
+    info_.pd_orig_x(out) = rhs_f_x_;
+    info_.pd_orig_s(out) = rhs_f_s_;
+    info_.pd_orig_mult(out) = rhs_g_;
+    info_.pd_orig_zl(out) = rhs_cl_;
+    info_.pd_orig_zu(out) = rhs_cu_;
 }
 
 void LinearSystem<PdSystemType<GraphProblem>>::set_rhs(const VecRealView &in)
 {
-    rhs_f_x_ = in.block(info_.number_of_tangent_variables, info_.pd_orig_offset_primal);
-    rhs_f_s_ = in.block(info_.number_of_slack_variables, info_.pd_orig_offset_slack);
-    rhs_g_ = in.block(info_.number_of_eq_constraints, info_.pd_orig_offset_mult);
-    rhs_cl_ = in.block(info_.number_of_slack_variables, info_.pd_orig_offset_zl);
-    rhs_cu_ = in.block(info_.number_of_slack_variables, info_.pd_orig_offset_zu);
+    rhs_f_x_ = info_.pd_orig_x(in);
+    rhs_f_s_ = info_.pd_orig_s(in);
+    rhs_g_ = info_.pd_orig_mult(in);
+    rhs_cl_ = info_.pd_orig_zl(in);
+    rhs_cu_ = info_.pd_orig_zu(in);
 }
 
 void LinearSystem<PdSystemType<GraphProblem>>::apply_on_right(const VecRealView &x, Scalar alpha,
@@ -56,20 +56,20 @@ void LinearSystem<PdSystemType<GraphProblem>>::apply_on_right(const VecRealView 
     // Layout mirrors the dense PD system: see dense/pd_system_orig.cpp. Graph
     // problems have no path equality block — the equality multipliers vector
     // contains only the slack-equality block, so `mult_eq` has size 0.
-    VecRealView x_primal = x.block(info_.number_of_tangent_variables, info_.pd_orig_offset_primal);
-    VecRealView x_slack = x.block(info_.number_of_slack_variables, info_.pd_orig_offset_slack);
-    VecRealView mult = x.block(info_.number_of_eq_constraints, info_.pd_orig_offset_mult);
+    VecRealView x_primal = info_.pd_orig_x(x);
+    VecRealView x_slack = info_.pd_orig_s(x);
+    VecRealView mult = info_.pd_orig_mult(x);
     VecRealView mult_ineq = mult; // all multipliers are slack-eq (offset_g_eq_slack == 0)
-    VecRealView zl = x.block(info_.number_of_slack_variables, info_.pd_orig_offset_zl);
-    VecRealView zu = x.block(info_.number_of_slack_variables, info_.pd_orig_offset_zu);
-    VecRealView out_x = out.block(info_.number_of_tangent_variables, info_.pd_orig_offset_primal);
-    VecRealView out_s = out.block(info_.number_of_slack_variables, info_.pd_orig_offset_slack);
-    VecRealView out_mult = out.block(info_.number_of_eq_constraints, info_.pd_orig_offset_mult);
+    VecRealView zl = info_.pd_orig_zl(x);
+    VecRealView zu = info_.pd_orig_zu(x);
+    VecRealView out_x = info_.pd_orig_x(out);
+    VecRealView out_s = info_.pd_orig_s(out);
+    VecRealView out_mult = info_.pd_orig_mult(out);
     VecRealView out_mult_ineq = out_mult;
-    VecRealView out_zl = out.block(info_.number_of_slack_variables, info_.pd_orig_offset_zl);
-    VecRealView out_zu = out.block(info_.number_of_slack_variables, info_.pd_orig_offset_zu);
-    VecRealView D_x_x = D_x_.block(info_.number_of_tangent_variables, 0);
-    VecRealView D_x_s = D_x_.block(info_.number_of_slack_variables, info_.offset_slack);
+    VecRealView out_zl = info_.pd_orig_zl(out);
+    VecRealView out_zu = info_.pd_orig_zu(out);
+    VecRealView D_x_x = info_.x(D_x_);
+    VecRealView D_x_s = info_.s(D_x_);
 
     out = alpha * y;
     hess_.apply_on_right(info_, x_primal, 1.0, out_x, out_x);

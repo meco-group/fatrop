@@ -84,9 +84,9 @@ Index NlpGraph::eval_constraint_violation(const GraphInfo &info, const VecRealVi
             return status;
     }
     // Subtract slacks so the slack-equality block is g_ineq(x) - s.
-    res.block(info.number_of_g_eq_slack, info.offset_g_eq_slack) =
-        res.block(info.number_of_g_eq_slack, info.offset_g_eq_slack) -
-        primal_s.block(info.number_of_g_eq_slack, 0);
+    info.g_eq_slack(res) =
+        info.g_eq_slack(res) -
+        info.slack_s(primal_s);
     return 0;
 }
 

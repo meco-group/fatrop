@@ -17,7 +17,7 @@ namespace fatrop
      *
      * This struct contains information about how variables and constraints of an OCP are ordered
      * internally.    */
-    template <> struct ProblemInfo<OcpType>
+    template <> struct ProblemInfo<OcpType> : public ProblemInfoBase
     {
         /**
          * @brief Construct a new ProblemInfo object
@@ -40,18 +40,6 @@ namespace fatrop
         // get_bounds. For Lie-group / manifold optimization a quaternion state
         // would have @c dims.number_of_states[k] == 4 (its primal size).
         // =====================================================================
-
-        // Number of primal variables
-        Index number_of_primal_variables;
-
-        // Number of slack variables
-        Index number_of_slack_variables;
-
-        // Number of equality constraints
-        Index number_of_eq_constraints;
-
-        /// Offset for the primal variables in the overall variable vector
-        Index offset_primal;
 
         /**
          * @brief Offsets for the primal variables (u and x) at each stage
@@ -77,10 +65,6 @@ namespace fatrop
         // identical to their primal counterparts.
         // =====================================================================
 
-        /// Total tangent-space dimension (sum of @c dims.number_of_tangent_states[k]
-        /// + @c dims.number_of_tangent_controls[k] over k).
-        Index number_of_tangent_variables;
-
         /// Number of tangent variables at each stage: nu_tan(k) + nx_tan(k).
         std::vector<Index> number_of_stage_tangent_variables;
 
@@ -89,13 +73,6 @@ namespace fatrop
 
         /// Offsets for the tangent states (dx_k) at each stage.
         std::vector<Index> offsets_tangent_x;
-
-        /// Offset of the tangent block inside any (tangent, slack) concatenated vector.
-        /// Currently 0 — the tangent block is at the front.
-        Index offset_tangent;
-
-        /// Offset for the slack variables in the overall variable vector (combined x and s vector)
-        Index offset_slack;
 
         /**
          * @brief Offsets for the slack variables at each stage
@@ -116,16 +93,11 @@ namespace fatrop
         Index number_of_g_eq_dyn;
         /// Number of path equality constraints
         Index number_of_g_eq_path;
-        /// Number of slack equality constraints
-        Index number_of_g_eq_slack;
         /// Offset for the dynamics equality constraints
         Index offset_g_eq_dyn;
 
         /// Offset for the path equality constraints
         Index offset_g_eq_path;
-
-        /// Offset for the slack equality constraints
-        Index offset_g_eq_slack;
 
         /**
          * @brief Offsets for the dynamics equality constraints at each stage
@@ -163,14 +135,15 @@ namespace fatrop
 
         std::vector<Index> number_of_stage_variables;
 
-        Index pd_orig_offset_primal;
-        Index pd_orig_offset_slack;
-        Index pd_orig_offset_mult;
-        Index pd_orig_offset_zl;
-        Index pd_orig_offset_zu;
-
-        /// Equality constraints whose p and n slacks are used by the restoration phase
-        std::vector<bool> constraint_allows_dual_damping;
+        /// Rows of the dynamics and path constraints in a vector over the equalities
+        VecRealView g_eq_dyn(const VecRealView &v) const
+        {
+            return v.block(number_of_g_eq_dyn, offset_g_eq_dyn);
+        }
+        VecRealView g_eq_path(const VecRealView &v) const
+        {
+            return v.block(number_of_g_eq_path, offset_g_eq_path);
+        }
     };
 } // namespace fatrop
 

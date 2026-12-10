@@ -58,7 +58,7 @@ namespace fatrop
             // set the current iterate of the original ip data such that it can be returned to the
             curr_it_orig.set_primal_x(curr_it_resto.primal_x());
             curr_it_orig.set_primal_s(
-                curr_it_resto.primal_s().block(info.number_of_slack_variables, 0));
+                info.slack_s(curr_it_resto.primal_s()));
             // what to do with the duals?
             // Ipopt returns them but they dont really make sense for the original problem.
             return false;
@@ -72,8 +72,8 @@ namespace fatrop
             // compute delta s from curr_s of the original solver to curr_s of the resto solver,
             // thsi will be used later to compute delta z
             trial_it_orig.set_delta_primal_s(
-                curr_it_resto.primal_s().block(info.number_of_slack_variables, 0) -
-                curr_it_orig.primal_s().block(info.number_of_slack_variables, 0));
+                info.slack_s(curr_it_resto.primal_s()) -
+                info.slack_s(curr_it_orig.primal_s()));
             // now we compute delta z as if one step was taken.
             const VecRealView Sl = curr_it_orig.delta_lower();
             const VecRealView Su = curr_it_orig.delta_upper();

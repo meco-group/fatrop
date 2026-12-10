@@ -149,8 +149,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve(const ProblemInfo<DenseType> 
     {
         gemv_t(nx, ng_ineq, 1.0, jacobian.Gg_ineqt, 0, 0, x, 0, 1.0, g,
                info.offset_g_eq_slack, eq_mult, info.offset_g_eq_slack);
-        eq_mult.block(ng_ineq, info.offset_g_eq_slack) =
-            eq_mult.block(ng_ineq, info.offset_g_eq_slack) / D_s.block(ng_ineq, 0);
+        info.g_eq_slack(eq_mult) = info.g_eq_slack(eq_mult) / info.slack_s(D_s);
     }
 
     return LinsolReturnFlag::SUCCESS;
@@ -223,8 +222,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve(const ProblemInfo<DenseType> 
     {
         gemv_t(nx, ng_ineq, 1.0, jacobian.Gg_ineqt, 0, 0, x, 0, 1.0, g,
                info.offset_g_eq_slack, eq_mult, info.offset_g_eq_slack);
-        eq_mult.block(ng_ineq, info.offset_g_eq_slack) =
-            eq_mult.block(ng_ineq, info.offset_g_eq_slack) / D_s.block(ng_ineq, 0);
+        info.g_eq_slack(eq_mult) = info.g_eq_slack(eq_mult) / info.slack_s(D_s);
     }
     return LinsolReturnFlag::SUCCESS;
 }
@@ -304,8 +302,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve_rhs(const ProblemInfo<DenseTy
     {
         gemv_t(nx, ng_ineq, 1.0, jacobian.Gg_ineqt, 0, 0, x, 0, 1.0, g,
                info.offset_g_eq_slack, eq_mult, info.offset_g_eq_slack);
-        eq_mult.block(ng_ineq, info.offset_g_eq_slack) =
-            eq_mult.block(ng_ineq, info.offset_g_eq_slack) / D_s.block(ng_ineq, 0);
+        info.g_eq_slack(eq_mult) = info.g_eq_slack(eq_mult) / info.slack_s(D_s);
     }
     return LinsolReturnFlag::SUCCESS;
 }
@@ -353,8 +350,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve_rhs(const ProblemInfo<DenseTy
     {
         gemv_t(nx, ng_ineq, 1.0, jacobian.Gg_ineqt, 0, 0, x, 0, 1.0, g,
                info.offset_g_eq_slack, eq_mult, info.offset_g_eq_slack);
-        eq_mult.block(ng_ineq, info.offset_g_eq_slack) =
-            eq_mult.block(ng_ineq, info.offset_g_eq_slack) / D_s.block(ng_ineq, 0);
+        info.g_eq_slack(eq_mult) = info.g_eq_slack(eq_mult) / info.slack_s(D_s);
     }
     return LinsolReturnFlag::SUCCESS;
 }
