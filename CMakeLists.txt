@@ -27,6 +27,15 @@ option(BUILD_WITH_C_INTERFACE "Build with C interface support" ON)
 option(BUILD_SHARED_LIBS "Build fatrop as a shared library" ON)
 option(FATROP_ENABLE_ASAN "Build with AddressSanitizer/UBSan and force-enable assertions" OFF)
 
+# Problem types compiled into the library
+option(FATROP_WITH_OCP "Build the solver for optimal control problems (OcpType)" ON)
+option(FATROP_WITH_DENSE "Build the solver for dense problems (DenseType)" ON)
+option(FATROP_WITH_GRAPH "Build the solver for graph problems (GraphProblem)" ON)
+
+if(BUILD_WITH_C_INTERFACE AND NOT FATROP_WITH_OCP)
+  message(FATAL_ERROR "BUILD_WITH_C_INTERFACE requires FATROP_WITH_OCP")
+endif()
+
 if(FATROP_ENABLE_ASAN)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g -UNDEBUG)
   add_link_options(-fsanitize=address,undefined)

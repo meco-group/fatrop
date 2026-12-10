@@ -1,46 +1,61 @@
-# Define source files for the fatrop library
+# Source files of the fatrop library: the common part, then one group per problem type
 set(FATROP_SOURCES
     linear_algebra/lu_factorization.cpp
     linear_algebra/vector.cpp
     ip_algorithm/ip_filter.cpp
     ip_algorithm/ip_utils.cpp
-    ocp/dims.cpp
-    ocp/problem_info.cpp
-    ocp/jacobian.cpp
-    ocp/hessian.cpp
-    ocp/aug_system_solver.cpp
-    ocp/pd_system_orig.cpp
-    ocp/pd_solver_orig.cpp
-    ocp/pd_system_resto.cpp
-    ocp/instantiate.cpp
-    dense/dims.cpp
-    dense/problem_info.cpp
-    dense/jacobian.cpp
-    dense/hessian.cpp
-    dense/aug_system_solver.cpp
-    dense/pd_system_orig.cpp
-    dense/pd_solver_orig.cpp
-    dense/pd_system_resto.cpp
-    dense/nlp_dense.cpp
-    dense/instantiate.cpp
-    graph/block_sparsity.cpp
-    graph/block_pd_matrix.cpp
-    graph/linear_system.cpp
-    graph/elimination_order.cpp
-    graph/symbolic_factorization.cpp
-    graph/linear_solver.cpp
-    graph/dims.cpp
-    graph/problem_info.cpp
-    graph/hessian.cpp
-    graph/jacobian.cpp
-    graph/nlp_graph.cpp
-    graph/graph_blockwise_adapter.cpp
-    graph/aug_system_solver.cpp
-    graph/pd_system_orig.cpp
-    graph/pd_solver_orig.cpp
-    graph/pd_system_resto.cpp
-    graph/instantiate.cpp
 )
+
+if(FATROP_WITH_OCP)
+    list(APPEND FATROP_SOURCES
+        ocp/dims.cpp
+        ocp/problem_info.cpp
+        ocp/jacobian.cpp
+        ocp/hessian.cpp
+        ocp/aug_system_solver.cpp
+        ocp/pd_system_orig.cpp
+        ocp/pd_solver_orig.cpp
+        ocp/pd_system_resto.cpp
+        ocp/instantiate.cpp
+    )
+endif()
+
+if(FATROP_WITH_DENSE)
+    list(APPEND FATROP_SOURCES
+        dense/dims.cpp
+        dense/problem_info.cpp
+        dense/jacobian.cpp
+        dense/hessian.cpp
+        dense/aug_system_solver.cpp
+        dense/pd_system_orig.cpp
+        dense/pd_solver_orig.cpp
+        dense/pd_system_resto.cpp
+        dense/nlp_dense.cpp
+        dense/instantiate.cpp
+    )
+endif()
+
+if(FATROP_WITH_GRAPH)
+    list(APPEND FATROP_SOURCES
+        graph/block_sparsity.cpp
+        graph/block_pd_matrix.cpp
+        graph/linear_system.cpp
+        graph/elimination_order.cpp
+        graph/symbolic_factorization.cpp
+        graph/linear_solver.cpp
+        graph/dims.cpp
+        graph/problem_info.cpp
+        graph/hessian.cpp
+        graph/jacobian.cpp
+        graph/nlp_graph.cpp
+        graph/graph_blockwise_adapter.cpp
+        graph/aug_system_solver.cpp
+        graph/pd_system_orig.cpp
+        graph/pd_solver_orig.cpp
+        graph/pd_system_resto.cpp
+        graph/instantiate.cpp
+    )
+endif()
 
 # Create the fatrop library (shared or static, per BUILD_SHARED_LIBS)
 add_library(fatrop ${FATROP_SOURCES})
