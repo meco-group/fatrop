@@ -95,6 +95,8 @@ void LinearSystem<PdSystemResto<GraphProblem>>::apply_on_right(const VecRealView
     out_x = out_x + D_x_x * x_primal;
     jac_.transpose_apply_on_right(info_, mult, 1.0, out_x, out_x);
     out_s = out_s + D_x_s * x_slack;
+    // out_s += Hs @ s, on the slacks of the base problem
+    out_s_s = out_s_s + hess_.Hs * s;
     out_s_s = out_s_s - mult_ineq;
 
     out_s_p.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack) =

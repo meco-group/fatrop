@@ -101,6 +101,8 @@ void LinearSystem<PdSystemResto<OcpType>>::apply_on_right(const VecRealView &x, 
     jac_.transpose_apply_on_right(info_, mult, 1.0, out_x, out_x);
     // out_s += D_x @ s
     out_s = out_s + D_x_s * x_slack;
+    // out_s += Hs @ s, on the slacks of the base problem
+    out_s_s = out_s_s + hess_.Hs * s;
     // out_s -= I @ lam_I
     out_s_s = out_s_s - mult_ineq;
 

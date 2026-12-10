@@ -283,12 +283,6 @@ namespace fatrop
         }
         return 0;
     }
-    template <typename OcpAbstractTag>
-    void NlpOcpTpl<OcpAbstractTag>::get_primal_damping(const ProblemInfo<OcpType> &info,
-                                                       VecRealView &damping)
-    {
-        damping = 0;
-    }
 
     template <typename OcpAbstractTag>
     void NlpOcpTpl<OcpAbstractTag>::apply_retraction(const ProblemInfo<OcpType> &info,

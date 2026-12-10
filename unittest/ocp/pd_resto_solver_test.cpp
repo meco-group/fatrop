@@ -56,10 +56,10 @@ protected:
     ProblemDims<RestoType<OcpType>> resto_dims{dims};
     ProblemInfo<RestoType<OcpType>> info{resto_dims};
     // Create Jacobian object
-    Jacobian<RestoType<OcpType>> jacobian{dims};
+    Jacobian<RestoType<OcpType>> jacobian{resto_dims};
     MatRealAllocated full_matrix_jacobian =
         MatRealAllocated(info.number_of_eq_constraints, info.number_of_primal_variables);
-    Hessian<RestoType<OcpType>> hessian{dims};
+    Hessian<RestoType<OcpType>> hessian{resto_dims};
     MatRealAllocated full_matrix_hessian =
         MatRealAllocated(info.number_of_primal_variables, info.number_of_primal_variables);
     VecRealAllocated x = VecRealAllocated(info.number_of_primal_variables);

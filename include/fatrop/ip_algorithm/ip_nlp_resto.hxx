@@ -17,7 +17,7 @@ namespace fatrop
         : nlp_orig_(nlp), problem_dims_(nlp->problem_dims()),
           x_reference_(nlp->nlp_dims().number_of_variables +
                        nlp->nlp_dims().number_of_ineq_constraints),
-          dr_(x_reference_.m())
+          dr_(x_reference_.m()), proximal_hessian_(x_reference_.m())
     {
         const NlpDims &orig_dims = nlp->nlp_dims();
         dims_.number_of_variables = orig_dims.number_of_variables;
@@ -51,7 +51,11 @@ namespace fatrop
                                                  const VecRealView &primal_s,
                                                  const VecRealView &lam, RestoHessian &hess)
     {
-        return nlp_orig_->eval_lag_hess(info, 0.0, primal_x, primal_s, lam, hess);
+        hess.Hx = 0.;
+        hess.Hs = 0.;
+        Index ret = nlp_orig_->eval_lag_hess(info, 0.0, primal_x, primal_s, lam, hess);
+        add_proximal_hessian(info, hess);
+        return ret;
     }
 
     template <typename ProblemType>
@@ -74,10 +78,13 @@ namespace fatrop
         // the original gradient lands in grad_x and the slack part of grad_s, both are
         // overwritten by the restoration gradient below
         VecRealView grad_ss = grad_s.block(info.number_of_slack_variables, 0);
+        hess.Hx = 0.;
+        hess.Hs = 0.;
         Index ret = nlp_orig_->eval_derivatives(info, 0.0, primal_x, primal_s, lam, grad_x, grad_ss,
                                                 jac, hess);
         if (ret != 0)
             return ret;
+        add_proximal_hessian(info, hess);
         return eval_objective_gradient(info, objective_scale, primal_x, primal_s, grad_x, grad_s);
     }
 
@@ -174,14 +181,12 @@ namespace fatrop
     }
 
     template <typename ProblemType>
-    void IpNlpResto<ProblemType>::get_primal_damping(const RestoInfo &info, VecRealView &damping)
+    void IpNlpResto<ProblemType>::add_proximal_hessian(const RestoInfo &info, RestoHessian &hess)
     {
-        VecRealView xs_orig =
-            damping.block(info.number_of_primal_variables + info.number_of_slack_variables, 0);
-        nlp_orig_->get_primal_damping(info, xs_orig);
-        xs_orig = xs_orig + zeta_ * dr_ * dr_;
-        damping.block(info.number_of_eq_constraints, info.offset_slack_p) = 0.;
-        damping.block(info.number_of_eq_constraints, info.offset_slack_n) = 0.;
+        proximal_hessian_ = zeta_ * dr_ * dr_;
+        hess.Hx = hess.Hx + proximal_hessian_.block(info.number_of_tangent_variables, 0);
+        hess.Hs = hess.Hs +
+                  proximal_hessian_.block(info.number_of_slack_variables, info.offset_slack);
     }
 
     template <typename ProblemType>

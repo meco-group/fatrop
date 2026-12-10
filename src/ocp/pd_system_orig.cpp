@@ -80,7 +80,7 @@ void LinearSystem<PdSystemType<OcpType>>::apply_on_right(const VecRealView &x, S
     // out_x += [A_e^T A_d^T A_i^T] @ mult
     jac_.transpose_apply_on_right(info_, mult, 1.0, out_x, out_x);
     // out_s += D_x @ s
-    out_s = out_s + D_x_s * x_slack;
+    out_s = out_s + D_x_s * x_slack + hess_.Hs * x_slack;
     // out_s -= I @ lam_I
     out_s = out_s - mult_ineq;
     // out_s -= -I @ zl + I @ zu

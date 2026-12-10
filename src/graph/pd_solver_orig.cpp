@@ -3,6 +3,7 @@
 //
 
 #include "fatrop/graph/pd_solver_orig.hpp"
+#include "fatrop/graph/hessian.hpp"
 
 #include "fatrop/graph/aug_system_solver.hpp"
 #include "fatrop/graph/problem_info.hpp"
@@ -34,6 +35,7 @@ void PdSolverOrig<GraphProblem>::reduce(LinearSystem<PdSystemType<GraphProblem>>
     VecRealView gi = ls.rhs_g_.block(ls.info_.number_of_slack_variables, ls.info_.offset_g_eq_slack);
     sigma_inverse_ =
         1. / (ls.D_x_.block(ls.info_.number_of_slack_variables, ls.info_.offset_slack) +
+              ls.hess_.Hs +
               1. / ls.Sl_i_ * ls.Zl_i_ + 1. / ls.Su_i_ * ls.Zu_i_);
     ss_ = ls.rhs_f_s_ + 1. / ls.Sl_i_ * ls.rhs_cl_ - 1. / ls.Su_i_ * ls.rhs_cu_;
     D_ii_ = sigma_inverse_ + ls.D_e_.block(ls.info_.number_of_g_eq_slack, ls.info_.offset_g_eq_slack);

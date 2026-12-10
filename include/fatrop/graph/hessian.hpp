@@ -48,6 +48,17 @@ namespace fatrop
         /// Objective gradient (length @c dims.nx).
         VecRealAllocated grad;
 
+        /**
+         * @brief Diagonal added to the Hessian with respect to x (tangent variables), kept as a
+         *        vector next to the matrix. Zero unless the NLP sets it.
+         */
+        VecRealAllocated Hx;
+        /**
+         * @brief Diagonal of the Hessian with respect to the slack variables s. Zero unless the
+         *        NLP sets it.
+         */
+        VecRealAllocated Hs;
+
         void apply_on_right(const GraphInfo &info, const VecRealView &x, Scalar alpha,
                             const VecRealView &y, VecRealView &out) const;
         void get_rhs(const GraphInfo &info, VecRealView &out) const;

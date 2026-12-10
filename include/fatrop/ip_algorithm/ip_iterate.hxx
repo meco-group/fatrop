@@ -42,7 +42,6 @@ namespace fatrop
         linear_decrease_barrier_evaluated_ = false;
         complementarity_l_evaluated_ = false;
         complementarity_u_evaluated_ = false;
-        primal_damping_evaluated_ = false;
         dual_l1_norms_evaluated_ = false;
     }
 
@@ -282,16 +281,6 @@ namespace fatrop
         mu_ = value;
     };
 
-    template <typename ProblemType> const VecRealView &IpIterate<ProblemType>::primal_damping()
-    {
-        if (!primal_damping_evaluated_)
-        {
-            ScopedTimer _t(timings_->compute_primal_damping, *timings_);
-            nlp_->get_primal_damping(info(), primal_damping_);
-            primal_damping_evaluated_ = true;
-        }
-        return primal_damping_;
-    }
     template <typename ProblemType> Scalar IpIterate<ProblemType>::linear_decrease_objective()
     {
         if (!linear_decrease_objective_evaluated_)
@@ -439,8 +428,6 @@ namespace fatrop
           complementarity_u_(nlp_->nlp_dims().number_of_ineq_constraints),
           relaxed_complementarity_l_(nlp_->nlp_dims().number_of_ineq_constraints),
           relaxed_complementarity_u_(nlp_->nlp_dims().number_of_ineq_constraints),
-          primal_damping_(nlp_->nlp_dims().number_of_tangent_variables +
-                          nlp_->nlp_dims().number_of_ineq_constraints),
           hessian_(nullptr), lower_bounds_(&data.lower_bounds_), upper_bounds_(&data.upper_bounds_),
           lower_bounded_(&data.lower_bounded_), upper_bounded_(&data.upper_bounded_),
           single_lower_bounded_(&data.single_lower_bounded_),
@@ -467,7 +454,6 @@ namespace fatrop
     }
     template <typename ProblemType> Hessian<ProblemType> &IpIterate<ProblemType>::zero_hessian()
     {
-        primal_damping_ = 0.;
         (*hessian_).set_zero();
         hessian_evaluated_ = false;
         return *hessian_;

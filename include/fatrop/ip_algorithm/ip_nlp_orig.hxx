@@ -153,13 +153,6 @@ namespace fatrop
     }
 
     template <typename ProblemType>
-    void IpNlpOrig<ProblemType>::get_primal_damping(const ProblemInfo<ProblemType> &info,
-                                                    VecRealView &damping)
-    {
-        nlp_->get_primal_damping(info, damping);
-    }
-
-    template <typename ProblemType>
     void IpNlpOrig<ProblemType>::apply_retraction(const ProblemInfo<ProblemType> &info,
                                                   const VecRealView &primal_x,
                                                   const VecRealView &delta_primal_x,

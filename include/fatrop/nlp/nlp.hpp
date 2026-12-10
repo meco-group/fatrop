@@ -64,8 +64,6 @@ namespace fatrop
         }
         virtual Index get_initial_primal(const ProblemInfo<ProblemType> &info,
                                          VecRealView &primal_x) = 0;
-        virtual void get_primal_damping(const ProblemInfo<ProblemType> &info,
-                                        VecRealView &damping) = 0;
         /**
          * @brief Compute the retracted primal variable
          *        primal_x_next = retract(primal_x, alpha * delta_primal_x).

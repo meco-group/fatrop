@@ -104,8 +104,6 @@ namespace fatrop
 
         virtual Index get_initial_primal(const RestoInfo &info, VecRealView &primal_x) override;
 
-        virtual void get_primal_damping(const RestoInfo &info, VecRealView &damping) override;
-
         virtual void apply_retraction(const RestoInfo &info, const VecRealView &primal_x,
                                       const VecRealView &delta_primal_x, const Scalar alpha,
                                       VecRealView &primal_x_next) override;
@@ -116,11 +114,15 @@ namespace fatrop
         NlpSp get_orig_nlp() { return nlp_orig_; };
 
     private:
+        /// Add the Hessian of the proximal term to Hx and Hs.
+        void add_proximal_hessian(const RestoInfo &info, RestoHessian &hess);
+
         NlpSp nlp_orig_; ///< Shared pointer to the original NLP problem
         NlpDims dims_;
         ProblemDims<RestoType<ProblemType>> problem_dims_;
         VecRealAllocated x_reference_;
         VecRealAllocated dr_;
+        VecRealAllocated proximal_hessian_; ///< zeta D_r^2, the Hessian of the proximal term
         Scalar zeta_ = 1.;
         Scalar rho_ = 1000.;
 

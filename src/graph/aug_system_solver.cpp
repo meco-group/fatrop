@@ -95,6 +95,7 @@ void assemble_M(const ProblemInfo<GraphProblem> &info, Hessian<GraphProblem> &he
         const Index off = info.dims.block_offsets_tan[k];
         MatRealView Mkk = M.block_by_id(sp.column_offset(k));
         diaad(nk, 1.0, D_x, off, Mkk, 0, 0);
+        diaad(nk, 1.0, hessian.Hx, off, Mkk, 0, 0);
     }
 }
 

@@ -11,8 +11,11 @@
 namespace fatrop
 {
     /**
-     * @brief Hessian of the restoration problem: the p and n variables enter linearly, so it is
-     *        the Hessian of the base problem.
+     * @brief Hessian of the restoration problem.
+     *
+     * The p and n variables enter linearly, so this is the Hessian of the base problem, with the
+     * proximal term 0.5 zeta ||D_r ([x; s] - [x_r; s_r])||^2 of the restoration objective added
+     * to Hx and Hs.
      */
     template <typename Base> struct Hessian<RestoType<Base>> : public Hessian<Base>
     {

@@ -310,11 +310,6 @@ namespace fatrop
         }
         return 0;
     }
-    void FatropOcpCMapping::get_primal_damping(const ProblemInfo<OcpType> &info,
-                                               VecRealView &damping)
-    {
-        damping = 0.0;
-    }
 
     // Stream buffer for std::cout like printing
     class FatropOcpCStreambuf : public std::streambuf

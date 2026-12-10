@@ -69,7 +69,7 @@ namespace fatrop
         // when writing the objective gradient, the constraint Jacobian columns
         // and the Lagrangian Hessian rows / columns (eval_rq, eval_Ggt,
         // eval_Ggt_ineq, eval_BAbt, eval_RSQrqt), and when indexing into
-        // delta_primal_x / dual_infeasibility_x / primal_damping_x inside the
+        // delta_primal_x / dual_infeasibility_x inside the
         // IP algorithm. For a quaternion state with so(3) tangent we would
         // have @c dims.number_of_tangent_states[k] == 3.
         //

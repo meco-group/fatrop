@@ -83,10 +83,6 @@ namespace
         {
             return inner_->get_initial_primal(info, primal_x);
         }
-        void get_primal_damping(const ProblemInfo<DenseType> &info, VecRealView &damping) override
-        {
-            inner_->get_primal_damping(info, damping);
-        }
         void callback(const IpData<DenseType> &ip_data) override { ++iterations; }
 
         Index hess_calls = 0;

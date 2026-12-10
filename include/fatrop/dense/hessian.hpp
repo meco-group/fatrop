@@ -8,6 +8,7 @@
 #include "fatrop/dense/fwd.hpp"
 #include "fatrop/linear_algebra/fwd.hpp"
 #include "fatrop/linear_algebra/matrix.hpp"
+#include "fatrop/linear_algebra/vector.hpp"
 #include "fatrop/nlp/hessian.hpp"
 #include <iosfwd>
 
@@ -29,6 +30,17 @@ namespace fatrop
 
         /// Hessian + gradient block, shape (nx + 1) x nx; last row is the gradient.
         MatRealAllocated Hht;
+
+        /**
+         * @brief Diagonal added to the Hessian with respect to x (tangent variables), kept as a
+         *        vector next to the matrix. Zero unless the NLP sets it.
+         */
+        VecRealAllocated Hx;
+        /**
+         * @brief Diagonal of the Hessian with respect to the slack variables s. Zero unless the
+         *        NLP sets it.
+         */
+        VecRealAllocated Hs;
 
         void apply_on_right(const DenseInfo &info, const VecRealView &x, Scalar alpha,
                             const VecRealView &y, VecRealView &out) const;

@@ -87,8 +87,6 @@ Index NlpDense::get_initial_primal(const DenseInfo &info, VecRealView &primal_x)
     return dense_->get_initial(primal_x.data());
 }
 
-void NlpDense::get_primal_damping(const DenseInfo &info, VecRealView &damping) { damping = 0; }
-
 void NlpDense::apply_retraction(const DenseInfo &info, const VecRealView &primal_x,
                                 const VecRealView &delta_primal_x, const Scalar alpha,
                                 VecRealView &primal_x_next)

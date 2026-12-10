@@ -56,7 +56,6 @@ namespace fatrop
         Index get_bounds(const GraphInfo &info, VecRealView &lower_bounds,
                          VecRealView &upper_bounds) override;
         Index get_initial_primal(const GraphInfo &info, VecRealView &primal_x) override;
-        void get_primal_damping(const GraphInfo &info, VecRealView &damping) override;
         void apply_retraction(const GraphInfo &info, const VecRealView &primal_x,
                               const VecRealView &delta_primal_x, const Scalar alpha,
                               VecRealView &primal_x_next) override;

@@ -67,6 +67,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve(const ProblemInfo<DenseType> 
                    RSQrqt_tilde_, 0, 0, RSQrqt_tilde_, 0, 0);
     }
     diaad(nx, 1.0, D_x, 0, RSQrqt_tilde_, 0, 0);
+    diaad(nx, 1.0, hessian.Hx, 0, RSQrqt_tilde_, 0, 0);
     // Mirror the lower triangle to the upper triangle so that the column
     // permutation below sees a symmetric matrix.
     trtr_l(nx, RSQrqt_tilde_, 0, 0, RSQrqt_tilde_, 0, 0);
@@ -197,6 +198,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve(const ProblemInfo<DenseType> 
                    RSQrqt_tilde_, 0, 0, RSQrqt_tilde_, 0, 0);
     }
     diaad(nx, 1.0, D_x, 0, RSQrqt_tilde_, 0, 0);
+    diaad(nx, 1.0, hessian.Hx, 0, RSQrqt_tilde_, 0, 0);
     // For the regularized branch there is no eq elimination, so Ppt_ tracks RSQrqt_tilde_.
     gecp(nx + 1, nx, RSQrqt_tilde_, 0, 0, Ppt_, 0, 0);
 

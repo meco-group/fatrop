@@ -171,7 +171,7 @@ namespace fatrop
         rhs_cu_ = curr.complementarity_u();
 
         // No inertia/dual regularization for a convex QP
-        curr.set_Dx(curr.primal_damping());
+        curr.set_Dx(VecRealScalar(curr.Dx().m(), 0.));
         curr.set_De(VecRealScalar(curr.De().m(), 0.));
         curr.set_De_is_zero(true);
 

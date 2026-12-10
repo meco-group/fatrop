@@ -113,10 +113,6 @@ public:
     {
         return inner_->get_initial_primal(info, primal_x);
     }
-    void get_primal_damping(const ProblemInfo<ProblemType> &info, VecRealView &damping) override
-    {
-        inner_->get_primal_damping(info, damping);
-    }
 
     void callback(const IpData<ProblemType> &ip_data) override
     {

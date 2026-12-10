@@ -373,12 +373,6 @@ namespace ocp_direct
             return 0;
         }
 
-        void get_primal_damping(const fatrop::ProblemInfo<fatrop::OcpType> &info,
-                                fatrop::VecRealView &damping) override
-        {
-            damping = 0;
-        }
-
         // Size the x0/u0 caches once (call before the first solve). Idempotent.
         void allocate_caches()
         {
