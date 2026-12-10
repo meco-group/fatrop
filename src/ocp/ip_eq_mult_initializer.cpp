@@ -5,7 +5,11 @@
 #include "fatrop/ocp/pd_solver_orig.hpp"
 #include "fatrop/ocp/pd_system_orig.hpp"
 #include "fatrop/ocp/type.hpp"
+#include "fatrop/resto/hessian.hpp"
+#include "fatrop/resto/jacobian.hpp"
+#include "fatrop/resto/problem_info.hpp"
 
 using namespace fatrop;
 
-template class fatrop::IpEqMultInitializer<OcpType>; 
+template class fatrop::IpEqMultInitializer<PdSolverOrig<OcpType>, OcpType>;
+template class fatrop::IpEqMultInitializer<PdSolverOrig<OcpType>, RestoType<OcpType>>;

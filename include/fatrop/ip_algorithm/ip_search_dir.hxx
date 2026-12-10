@@ -34,7 +34,7 @@ namespace fatrop
         rhs_cl_.block(rhs_cl_.m(), 0) = curr_it.relaxed_complementarity_l();
         rhs_cu_.block(rhs_cu_.m(), 0) = curr_it.relaxed_complementarity_u();
 
-        curr_it.set_Dx(curr_it.primal_damping());
+        curr_it.set_Dx(VecRealScalar(curr_it.Dx().m(), 0.));
         curr_it.set_De(VecRealScalar(curr_it.De().m(), 0.));
         curr_it.set_De_is_zero(true);
 
@@ -48,7 +48,7 @@ namespace fatrop
         {
             bool update_delta_w = false;
             bool update_delta_c = false;
-            curr_it.set_Dx(VecRealScalar(curr_it.Dx().m(), delta_w) + curr_it.primal_damping());
+            curr_it.set_Dx(VecRealScalar(curr_it.Dx().m(), delta_w));
             curr_it.set_De(VecRealScalar(curr_it.De().m(), delta_c));
             curr_it.set_De_is_zero(delta_c == 0.);
 

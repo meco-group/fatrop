@@ -9,6 +9,7 @@
 #include "fatrop/ip_algorithm/fwd.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_iteration_output.hpp"
+#include "fatrop/resto/type.hpp"
 #include <memory>
 
 namespace fatrop
@@ -22,14 +23,16 @@ namespace fatrop
     {
     public:
         typedef std::shared_ptr<IpData<ProblemType>> IpDataSp;
+        typedef std::shared_ptr<IpData<RestoType<ProblemType>>> IpDataRestoSp;
         typedef IpIterate<ProblemType> IpIterateType;
+        typedef IpIterate<RestoType<ProblemType>> IpIterateRestoType;
 
         /**
          * @brief Construct a new IpIterationOutputResto object.
          *
          * @param ipdata Shared pointer to the interior point algorithm data.
          */
-        IpIterationOutputResto(const IpDataSp &ipdata_orig, const IpDataSp &ipdata_resto);
+        IpIterationOutputResto(const IpDataSp &ipdata_orig, const IpDataRestoSp &ipdata_resto);
 
         void print_header() override;
         void output_current_iteration() override;
@@ -54,7 +57,7 @@ namespace fatrop
                              Scalar alpha_pr, Index ls, char alpha_pr_type);
 
         IpDataSp ipdata_orig_;  ///< Shared pointer to the interior point algorithm data
-        IpDataSp ipdata_resto_; ///< Shared pointer to the interior point algorithm data
+        IpDataRestoSp ipdata_resto_; ///< Shared pointer to the interior point algorithm data
 
     public:
         // Register options

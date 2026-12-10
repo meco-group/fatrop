@@ -3,6 +3,7 @@
 //
 
 #include "fatrop/dense/pd_solver_orig.hpp"
+#include "fatrop/dense/hessian.hpp"
 #include "fatrop/dense/aug_system_solver.hpp"
 #include "fatrop/dense/problem_info.hpp"
 #include "fatrop/linear_algebra/linear_solver.hxx"
@@ -31,6 +32,7 @@ void PdSolverOrig<DenseType>::reduce(LinearSystem<PdSystemType<DenseType>> &ls)
         ls.rhs_g_.block(ls.info_.number_of_slack_variables, ls.info_.offset_g_eq_slack);
     sigma_inverse_ =
         1. / (ls.D_x_.block(ls.info_.number_of_slack_variables, ls.info_.offset_slack) +
+              ls.hess_.Hs +
               1. / ls.Sl_i_ * ls.Zl_i_ + 1. / ls.Su_i_ * ls.Zu_i_);
     ss_ = ls.rhs_f_s_ + 1. / ls.Sl_i_ * ls.rhs_cl_ - 1. / ls.Su_i_ * ls.rhs_cu_;
     D_ii_ = sigma_inverse_ +

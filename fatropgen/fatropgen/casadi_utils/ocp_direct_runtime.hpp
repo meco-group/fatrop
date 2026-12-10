@@ -373,24 +373,6 @@ namespace ocp_direct
             return 0;
         }
 
-        void get_primal_damping(const fatrop::ProblemInfo<fatrop::OcpType> &info,
-                                fatrop::VecRealView &damping) override
-        {
-            damping = 0;
-        }
-
-        void apply_jacobian_s_transpose(const fatrop::ProblemInfo<fatrop::OcpType> &info,
-                                        const fatrop::VecRealView &multipliers,
-                                        const Scalar alpha,
-                                        const fatrop::VecRealView &y,
-                                        fatrop::VecRealView &out) override
-        {
-            out = alpha * y;
-            out.block(info.number_of_slack_variables, 0) =
-                out.block(info.number_of_slack_variables, 0) -
-                multipliers.block(info.number_of_slack_variables, info.offset_g_eq_slack);
-        }
-
         // Size the x0/u0 caches once (call before the first solve). Idempotent.
         void allocate_caches()
         {

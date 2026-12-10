@@ -8,6 +8,9 @@
 #include "fatrop/graph/hessian.hpp"
 #include "fatrop/graph/jacobian.hpp"
 #include "fatrop/graph/problem_info.hpp"
+#include "fatrop/resto/hessian.hpp"
+#include "fatrop/resto/jacobian.hpp"
+#include "fatrop/resto/problem_info.hpp"
 
 using namespace fatrop;
 

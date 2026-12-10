@@ -17,6 +17,28 @@
 
 namespace fatrop
 {
+    // for printing purposes and debugging
+    // note that this saves info about the step from previous to current iterate
+    // (shared by the original and the restoration problem)
+    struct IpStepInfo
+    {
+        Scalar alpha_primal = 0.;
+        Scalar alpha_dual = 0.;
+        Scalar step_length = 0.;
+        Scalar inertia_correction_primal = 0.;
+        Scalar inertia_correction_dual = 0.;
+        char alpha_primal_type = 'x';
+        Index ls_iter = 0.;
+    };
+    // for printing purposes and debugging
+    // this contains information about the search direction
+    // computed at the current iterate
+    struct IpSearchDirInfo
+    {
+        Scalar inertia_correction_primal = 0.;
+        Scalar inertia_correction_dual = 0.;
+    };
+
     /**
      * @brief Represents an iterate in the Interior Point (IP) algorithm for a given problem type.
      *
@@ -258,7 +280,6 @@ namespace fatrop
         /**
          * @brief Computes and returns the inequality constraint violation vector.
          * @return Constant reference to the inequality constraint violation vector.
-         * @note This requires specialization for the ProblemType.
          */
         const VecRealView constr_viol_ineq();
 
@@ -367,7 +388,6 @@ namespace fatrop
          */
         const VecRealView &De() const { return De_; }
 
-        const VecRealView &primal_damping();
 
         /**
          * @brief Returns the flag indicating if De_ is zero.
@@ -456,26 +476,8 @@ namespace fatrop
          */
         void eval_derivatives();
 
-        // for printing purposes and debugging
-        // note that this saves info about the step from previous to current iterate
-        struct StepInfo
-        {
-            Scalar alpha_primal = 0.;
-            Scalar alpha_dual = 0.;
-            Scalar step_length = 0.;
-            Scalar inertia_correction_primal = 0.;
-            Scalar inertia_correction_dual = 0.;
-            char alpha_primal_type = 'x';
-            Index ls_iter = 0.;
-        };
-        // for printing purposes and debugging
-        // this contains information about the search direction
-        // computed at the current iterate
-        struct SearchDirInfo
-        {
-            Scalar inertia_correction_primal = 0.;
-            Scalar inertia_correction_dual = 0.;
-        };
+        typedef IpStepInfo StepInfo;
+        typedef IpSearchDirInfo SearchDirInfo;
 
         /**
          * @brief Returns the step information.
@@ -529,7 +531,6 @@ namespace fatrop
         VecRealAllocated complementarity_u_;         ///< Complementarity of the NLP.
         VecRealAllocated relaxed_complementarity_l_; ///< Complementarity of the NLP.
         VecRealAllocated relaxed_complementarity_u_; ///< Complementarity of the NLP.
-        VecRealAllocated primal_damping_;
         Jacobian<ProblemType> *jacobian_; ///< Jacobian of the NLP.
         Hessian<ProblemType> *hessian_;   ///< Hessian of the NLP.
         IpTimingStatistics *timings_;     ///< Pointer to the timing statistics owned by IpData.
@@ -576,7 +577,6 @@ namespace fatrop
             false; ///< Flag for lower bound complementarity evaluation
         bool complementarity_u_evaluated_ =
             false;                              ///< Flag for upper bound complementarity evaluation
-        bool primal_damping_evaluated_ = false; ///< Flag for primal damping evaluation
         bool dual_l1_norms_evaluated_ = false;  ///< Flag for the cached l1 norms of the duals
 
         // Cached scalar norms of iterate quantities (used by e_mu, which may be

@@ -153,21 +153,6 @@ namespace fatrop
     }
 
     template <typename ProblemType>
-    void IpNlpOrig<ProblemType>::get_primal_damping(const ProblemInfo<ProblemType> &info,
-                                                    VecRealView &damping)
-    {
-        nlp_->get_primal_damping(info, damping);
-    }
-    template <typename ProblemType>
-    void IpNlpOrig<ProblemType>::apply_jacobian_s_transpose(const ProblemInfo<ProblemType> &info,
-                                                            const VecRealView &multipliers,
-                                                            const Scalar alpha,
-                                                            const VecRealView &y, VecRealView &out)
-    {
-        nlp_->apply_jacobian_s_transpose(info, multipliers, alpha, y, out);
-    }
-
-    template <typename ProblemType>
     void IpNlpOrig<ProblemType>::apply_retraction(const ProblemInfo<ProblemType> &info,
                                                   const VecRealView &primal_x,
                                                   const VecRealView &delta_primal_x,

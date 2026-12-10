@@ -36,11 +36,13 @@ namespace fatrop
     /**
      * @brief Concrete implementation of equality multiplier initializer for a specific problem type.
      * 
+     * @tparam LinearSolverType The primal-dual solver of the problem without restoration terms.
      * @tparam ProblemType The type of optimization problem being solved.
      */
-    template <typename ProblemType> class IpEqMultInitializer : public IpEqMultInitializerBase
+    template <typename LinearSolverType, typename ProblemType>
+    class IpEqMultInitializer : public IpEqMultInitializerBase
     {
-        typedef std::shared_ptr<PdSolverOrig<ProblemType>> PdSolverSp;
+        typedef std::shared_ptr<LinearSolverType> PdSolverSp;
         typedef std::shared_ptr<IpData<ProblemType>> IpDataSp;
         typedef IpIterate<ProblemType> IpIterateType;
         typedef std::shared_ptr<IpIterateType> IpIterateSp;

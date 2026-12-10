@@ -3,6 +3,7 @@
 //
 
 #include "fatrop/ocp/pd_solver_orig.hpp"
+#include "fatrop/ocp/hessian.hpp"
 #include "fatrop/linear_algebra/linear_solver.hxx"
 #include "fatrop/linear_algebra/vector.hpp"
 #include "fatrop/ocp/aug_system_solver.hpp"
@@ -32,6 +33,7 @@ void PdSolverOrig<OcpType>::reduce(LinearSystem<PdSystemType<OcpType>> &ls)
     su_inverse_ = 1. / ls.Su_i_;
     sigma_inverse_ =
         1. / (ls.D_x_.block(ls.info_.number_of_slack_variables, ls.info_.offset_slack) +
+              ls.hess_.Hs +
               sl_inverse_ * ls.Zl_i_ + su_inverse_ * ls.Zu_i_);
     ss_ = ls.rhs_f_s_ + sl_inverse_ * ls.rhs_cl_ - su_inverse_ * ls.rhs_cu_;
     D_ii_ = sigma_inverse_ + ls.D_e_.block(ls.info_.number_of_g_eq_slack, ls.info_.offset_g_eq_slack);

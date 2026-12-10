@@ -55,24 +55,7 @@ namespace fatrop
         Index pd_orig_offset_zl;
         Index pd_orig_offset_zu;
 
-        // Restoration phase: graph problems have no restoration phase, but the
-        // shared IP-algorithm code reads these fields, so we initialise them to
-        // safe defaults that never get exercised.
-        Index number_of_slack_variables_resto;
-        Index pd_resto_offset_primal;
-        Index pd_resto_offset_slack;
-        Index pd_resto_offset_mult;
-        Index pd_resto_offset_zl;
-        Index pd_resto_offset_zu;
-        Index pd_resto_offset_zp;
-        Index pd_resto_offset_zn;
-
-        Index offset_slack_p;
-        Index offset_slack_n;
-        Index offset_s;
-        Index offset_p;
-        Index offset_n;
-
+        /// Equality constraints whose p and n slacks are used by the restoration phase
         std::vector<bool> constraint_allows_dual_damping;
     };
 } // namespace fatrop

@@ -46,7 +46,6 @@ namespace fatrop
         Timer compute_complementarity_u;
         Timer compute_relaxed_compl_l;
         Timer compute_relaxed_compl_u;
-        Timer compute_primal_damping;
         Timer compute_linear_decrease_obj;
         Timer compute_linear_decrease_bar;
         Timer compute_e_mu;
@@ -130,7 +129,6 @@ namespace fatrop
         compute_complementarity_u.reset();
         compute_relaxed_compl_l.reset();
         compute_relaxed_compl_u.reset();
-        compute_primal_damping.reset();
         compute_linear_decrease_obj.reset();
         compute_linear_decrease_bar.reset();
         compute_e_mu.reset();
@@ -166,7 +164,6 @@ namespace fatrop
         compute_complementarity_u.pause();
         compute_relaxed_compl_l.pause();
         compute_relaxed_compl_u.pause();
-        compute_primal_damping.pause();
         compute_linear_decrease_obj.pause();
         compute_linear_decrease_bar.pause();
         compute_e_mu.pause();
@@ -220,7 +217,6 @@ namespace fatrop
         ret += compute_complementarity_u.elapsed();
         ret += compute_relaxed_compl_l.elapsed();
         ret += compute_relaxed_compl_u.elapsed();
-        ret += compute_primal_damping.elapsed();
         ret += compute_linear_decrease_obj.elapsed();
         ret += compute_linear_decrease_bar.elapsed();
         ret += compute_e_mu.elapsed();
@@ -289,7 +285,6 @@ namespace fatrop
         row_indent("compute complementarity u", timings.compute_complementarity_u.elapsed());
         row_indent("compute relaxed compl l", timings.compute_relaxed_compl_l.elapsed());
         row_indent("compute relaxed compl u", timings.compute_relaxed_compl_u.elapsed());
-        row_indent("compute primal damping", timings.compute_primal_damping.elapsed());
         row_indent("compute linear decrease obj", timings.compute_linear_decrease_obj.elapsed());
         row_indent("compute linear decrease bar", timings.compute_linear_decrease_bar.elapsed());
         row_indent("compute e_mu", timings.compute_e_mu.elapsed());

@@ -7,6 +7,7 @@
 #include "fatrop/linear_algebra/fwd.hpp"
 #include "fatrop/linear_algebra/vector.hpp"
 #include "fatrop/ip_algorithm/pd_system_resto.hpp"
+#include "fatrop/resto/fwd.hpp"
 #include "fatrop/ocp/fwd.hpp"
 #include "fatrop/ocp/type.hpp"
 
@@ -18,8 +19,8 @@ namespace fatrop
 
     public:
         // constructor
-        LinearSystem(const ProblemInfo<OcpType> &info, Jacobian<OcpType> &jac,
-                     Hessian<OcpType> &hess, const VecRealView &D_x, bool D_e_is_zero,
+        LinearSystem(const ProblemInfo<RestoType<OcpType>> &info, Jacobian<RestoType<OcpType>> &jac,
+                     Hessian<RestoType<OcpType>> &hess, const VecRealView &D_x, bool D_e_is_zero,
                      const VecRealView &D_e, const VecRealView &Sl_i, const VecRealView &Su_i,
                      const VecRealView &Zl_i, const VecRealView &Zu_i, VecRealView &rhs_f_x,
                      VecRealView &rhs_f_s, VecRealView &rhs_g, VecRealView &rhs_cl,
@@ -31,7 +32,7 @@ namespace fatrop
          * @return Index The number of rows.
          */
         Index m() const { return m_; };
-        static Index m(const ProblemInfo<OcpType> &info);
+        static Index m(const ProblemInfo<RestoType<OcpType>> &info);
 
         /**
          * @brief Get the right-hand side (RHS) of the linear system.
@@ -57,10 +58,10 @@ namespace fatrop
                             VecRealView &out);
 
     private:
-        const ProblemInfo<OcpType> &info_;
+        const ProblemInfo<RestoType<OcpType>> &info_;
         const Index m_;
-        Jacobian<OcpType> &jac_;
-        Hessian<OcpType> &hess_;
+        Jacobian<RestoType<OcpType>> &jac_;
+        Hessian<RestoType<OcpType>> &hess_;
         const VecRealView D_x_;
         bool De_is_zero_;
         const VecRealView D_e_;

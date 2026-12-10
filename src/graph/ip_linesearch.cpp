@@ -12,8 +12,11 @@
 #include "fatrop/graph/problem_info.hpp"
 #include "fatrop/graph/problem_type.hpp"
 #include "fatrop/ip_algorithm/ip_linesearch.hxx"
+#include "fatrop/resto/hessian.hpp"
+#include "fatrop/resto/jacobian.hpp"
+#include "fatrop/resto/problem_info.hpp"
 
 using namespace fatrop;
 
 template class fatrop::IpLinesearch<PdSolverOrig<GraphProblem>, GraphProblem>;
-template class fatrop::IpLinesearch<PdSolverResto<GraphProblem>, GraphProblem>;
+template class fatrop::IpLinesearch<PdSolverResto<GraphProblem>, RestoType<GraphProblem>>;

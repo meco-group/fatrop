@@ -106,12 +106,6 @@ namespace fatrop
         virtual Index get_initial_primal(const ProblemInfo<ProblemType> &info,
                                          VecRealView &primal_x) override;
 
-        virtual void get_primal_damping(const ProblemInfo<ProblemType> &info,
-                                        VecRealView &damping) override;
-
-        virtual void apply_jacobian_s_transpose(const ProblemInfo<ProblemType> &info,
-                                                const VecRealView &multipliers, const Scalar alpha,
-                                                const VecRealView &y, VecRealView &out) override;
         virtual void apply_retraction(const ProblemInfo<ProblemType> &info,
                                       const VecRealView &primal_x,
                                       const VecRealView &delta_primal_x, const Scalar alpha,

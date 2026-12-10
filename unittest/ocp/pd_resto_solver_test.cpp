@@ -16,6 +16,9 @@
 #include "fatrop/ocp/pd_system_resto.hpp"
 #include "fatrop/ocp/problem_info.hpp"
 #include "fatrop/ocp/type.hpp"
+#include "fatrop/resto/hessian.hpp"
+#include "fatrop/resto/jacobian.hpp"
+#include "fatrop/resto/problem_info.hpp"
 #include <gtest/gtest.h>
 #include <vector>
 
@@ -50,12 +53,13 @@ protected:
 
     ProblemDims<OcpType> dims{K, nu, nx, ng, ng_ineq};
 
-    ProblemInfo<OcpType> info{dims};
+    ProblemDims<RestoType<OcpType>> resto_dims{dims};
+    ProblemInfo<RestoType<OcpType>> info{resto_dims};
     // Create Jacobian object
-    Jacobian<OcpType> jacobian{dims};
+    Jacobian<RestoType<OcpType>> jacobian{resto_dims};
     MatRealAllocated full_matrix_jacobian =
         MatRealAllocated(info.number_of_eq_constraints, info.number_of_primal_variables);
-    Hessian<OcpType> hessian{dims};
+    Hessian<RestoType<OcpType>> hessian{resto_dims};
     MatRealAllocated full_matrix_hessian =
         MatRealAllocated(info.number_of_primal_variables, info.number_of_primal_variables);
     VecRealAllocated x = VecRealAllocated(info.number_of_primal_variables);

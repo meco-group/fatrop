@@ -6,10 +6,19 @@
 #include "fatrop/linear_algebra/linear_algebra.hpp"
 #include "fatrop/ocp/dims.hpp"
 #include "fatrop/ocp/problem_info.hpp"
+#include <numeric>
 using namespace fatrop;
 
 Hessian<OcpType>::Hessian(const ProblemDims<OcpType> &dims)
+    : Hx(std::accumulate(dims.number_of_tangent_controls.begin(),
+                         dims.number_of_tangent_controls.end(), Index(0)) +
+         std::accumulate(dims.number_of_tangent_states.begin(),
+                         dims.number_of_tangent_states.end(), Index(0))),
+      Hs(std::accumulate(dims.number_of_ineq_constraints.begin(),
+                         dims.number_of_ineq_constraints.end(), Index(0)))
 {
+    Hx = 0.;
+    Hs = 0.;
     // reserve memory for the Jacobian matrices
     RSQrqt.reserve(dims.K);
     // The Lagrangian Hessian lives in tangent space (it multiplies delta_u, delta_x).
@@ -32,6 +41,9 @@ void Hessian<OcpType>::apply_on_right(const OcpInfo &info, const VecRealView &x,
         gemv_t(nu + nx, nu + nx, 1.0, RSQrqt[k], 0, 0, x, offset_ux, alpha, y, offset_ux, out,
                offset_ux);
     }
+    // the diagonal Hx
+    VecRealView out_x = out.block(Hx.m(), 0);
+    out_x = out_x + Hx * x.block(Hx.m(), 0);
 };
 void Hessian<OcpType>::get_rhs(const OcpInfo &info, VecRealView &out) const
 {
@@ -59,6 +71,8 @@ void Hessian<OcpType>::set_zero()
 {
     for (auto &RSQ : RSQrqt)
         gese(RSQ.m(), RSQ.n(), 0.0, RSQ, 0, 0);
+    Hx = 0.;
+    Hs = 0.;
 }
 // make printable
 namespace fatrop

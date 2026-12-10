@@ -8,15 +8,23 @@
 #include "fatrop/dense/pd_system_orig.hpp"
 #include "fatrop/dense/problem_info.hpp"
 #include "fatrop/linear_algebra/vector.hpp"
+#include "fatrop/resto/hessian.hpp"
+#include "fatrop/resto/jacobian.hpp"
+#include "fatrop/resto/problem_info.hpp"
 
 using namespace fatrop;
 
-LinearSystem<PdSystemResto<DenseType>>::LinearSystem(
-    const ProblemInfo<DenseType> &info, Jacobian<DenseType> &jac, Hessian<DenseType> &hess,
-    const VecRealView &D_x, bool De_is_zero, const VecRealView &D_e, const VecRealView &Sl_i,
-    const VecRealView &Su_i, const VecRealView &Zl_i, const VecRealView &Zu_i,
-    VecRealView &rhs_f_x, VecRealView &rhs_f_s, VecRealView &rhs_g, VecRealView &rhs_cl,
-    VecRealView &rhs_cu)
+LinearSystem<PdSystemResto<DenseType>>::LinearSystem(const ProblemInfo<RestoType<DenseType>> &info,
+                                                     Jacobian<RestoType<DenseType>> &jac,
+                                                     Hessian<RestoType<DenseType>> &hess,
+                                                     const VecRealView &D_x, bool De_is_zero,
+                                                     const VecRealView &D_e,
+                                                     const VecRealView &Sl_i,
+                                                     const VecRealView &Su_i,
+                                                     const VecRealView &Zl_i,
+                                                     const VecRealView &Zu_i, VecRealView &rhs_f_x,
+                                                     VecRealView &rhs_f_s, VecRealView &rhs_g,
+                                                     VecRealView &rhs_cl, VecRealView &rhs_cu)
     : info_(info), m_(LinearSystem<PdSystemResto<DenseType>>::m(info)), jac_(jac), hess_(hess),
       D_x_(D_x), De_is_zero_(De_is_zero), D_e_(D_e), Sl_i_(Sl_i), Su_i_(Su_i), Zl_i_(Zl_i),
       Zu_i_(Zu_i), rhs_f_x_(rhs_f_x), rhs_f_s_(rhs_f_s), rhs_g_(rhs_g), rhs_cl_(rhs_cl),
@@ -24,7 +32,7 @@ LinearSystem<PdSystemResto<DenseType>>::LinearSystem(
 {
 }
 
-Index LinearSystem<PdSystemResto<DenseType>>::m(const ProblemInfo<DenseType> &info)
+Index LinearSystem<PdSystemResto<DenseType>>::m(const ProblemInfo<RestoType<DenseType>> &info)
 {
     return info.number_of_tangent_variables + info.number_of_eq_constraints +
            3 * info.number_of_slack_variables_resto;
@@ -88,6 +96,8 @@ void LinearSystem<PdSystemResto<DenseType>>::apply_on_right(const VecRealView &x
     out_x = out_x + D_x_x * x_primal;
     jac_.transpose_apply_on_right(info_, mult, 1.0, out_x, out_x);
     out_s = out_s + D_x_s * x_slack;
+    // out_s += Hs @ s, on the slacks of the base problem
+    out_s_s = out_s_s + hess_.Hs * s;
     out_s_s = out_s_s - mult_ineq;
 
     out_s_p.block(info_.dims.ng, 0) =

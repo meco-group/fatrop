@@ -22,11 +22,10 @@ namespace fatrop
      * (problem-type agnostic) IP-algorithm code and by the dense PD system code:
      *
      *  - the variable / slack / equality counts,
-     *  - the equality-slack block offset (used by the @c constr_viol_ineq
-     *    specialization),
+     *  - the equality-slack block offset,
      *  - the slack offset inside the combined (primal, slack) damping vector,
-     *  - the original- and restoration-phase PD-system block offsets,
-     *  - the restoration-phase @c p / @c n slack bookkeeping.
+     *  - the PD-system block offsets,
+     *  - which constraints the restoration phase may relax.
      *
      * Anything implied by the dense layout (primal/tangent/path-eq all live at
      * offset 0, no dynamics block) is not stored — the dense code uses 0 directly.
@@ -54,22 +53,7 @@ namespace fatrop
         Index pd_orig_offset_zl;
         Index pd_orig_offset_zu;
 
-        // Restoration phase.
-        Index number_of_slack_variables_resto;
-        Index pd_resto_offset_primal;
-        Index pd_resto_offset_slack;
-        Index pd_resto_offset_mult;
-        Index pd_resto_offset_zl;
-        Index pd_resto_offset_zu;
-        Index pd_resto_offset_zp;
-        Index pd_resto_offset_zn;
-
-        Index offset_slack_p;
-        Index offset_slack_n;
-        Index offset_s;
-        Index offset_p;
-        Index offset_n;
-
+        /// Equality constraints whose p and n slacks are used by the restoration phase
         std::vector<bool> constraint_allows_dual_damping;
     };
 } // namespace fatrop

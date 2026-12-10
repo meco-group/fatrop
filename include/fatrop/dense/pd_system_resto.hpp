@@ -7,6 +7,7 @@
 #include "fatrop/dense/fwd.hpp"
 #include "fatrop/dense/type.hpp"
 #include "fatrop/ip_algorithm/pd_system_resto.hpp"
+#include "fatrop/resto/fwd.hpp"
 #include "fatrop/linear_algebra/fwd.hpp"
 #include "fatrop/linear_algebra/vector.hpp"
 
@@ -17,15 +18,15 @@ namespace fatrop
         friend class PdSolverResto<DenseType>;
 
     public:
-        LinearSystem(const ProblemInfo<DenseType> &info, Jacobian<DenseType> &jac,
-                     Hessian<DenseType> &hess, const VecRealView &D_x, bool De_is_zero,
-                     const VecRealView &D_e, const VecRealView &Sl_i, const VecRealView &Su_i,
-                     const VecRealView &Zl_i, const VecRealView &Zu_i, VecRealView &rhs_f_x,
-                     VecRealView &rhs_f_s, VecRealView &rhs_g, VecRealView &rhs_cl,
-                     VecRealView &rhs_cu);
+        LinearSystem(const ProblemInfo<RestoType<DenseType>> &info,
+                     Jacobian<RestoType<DenseType>> &jac, Hessian<RestoType<DenseType>> &hess,
+                     const VecRealView &D_x, bool De_is_zero, const VecRealView &D_e,
+                     const VecRealView &Sl_i, const VecRealView &Su_i, const VecRealView &Zl_i,
+                     const VecRealView &Zu_i, VecRealView &rhs_f_x, VecRealView &rhs_f_s,
+                     VecRealView &rhs_g, VecRealView &rhs_cl, VecRealView &rhs_cu);
 
         Index m() const { return m_; }
-        static Index m(const ProblemInfo<DenseType> &info);
+        static Index m(const ProblemInfo<RestoType<DenseType>> &info);
 
         void get_rhs(VecRealView &out);
         void set_rhs(const VecRealView &in);
@@ -33,10 +34,10 @@ namespace fatrop
                             VecRealView &out);
 
     private:
-        const ProblemInfo<DenseType> &info_;
+        const ProblemInfo<RestoType<DenseType>> &info_;
         const Index m_;
-        Jacobian<DenseType> &jac_;
-        Hessian<DenseType> &hess_;
+        Jacobian<RestoType<DenseType>> &jac_;
+        Hessian<RestoType<DenseType>> &hess_;
         const VecRealView D_x_;
         bool De_is_zero_;
         const VecRealView D_e_;

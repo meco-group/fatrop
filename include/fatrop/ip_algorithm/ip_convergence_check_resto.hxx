@@ -21,16 +21,16 @@ namespace fatrop
 {
     template <typename ProblemType>
     IpConvergenceCheckResto<ProblemType>::IpConvergenceCheckResto(const IpDataSp &data_orig,
-                                                                  const IpDataSp &data_resto)
+                                                                  const IpDataRestoSp &data_resto)
         : Base(data_resto), data_orig_(data_orig), data_resto_(data_resto)
     {
     }
     template <typename ProblemType>
     IpConvergenceStatus IpConvergenceCheckResto<ProblemType>::check_converged()
     {
-        IpIterateType &curr_it_resto = data_resto_->current_iterate();
+        IpIterateRestoType &curr_it_resto = data_resto_->current_iterate();
         IpIterateType &curr_it_orig = data_orig_->current_iterate();
-        IpIterateType &trial_it_resto = data_resto_->trial_iterate();
+        IpIterateRestoType &trial_it_resto = data_resto_->trial_iterate();
         IpIterateType &trial_it_orig = data_orig_->trial_iterate();
         // set the trial point for the original problem
         trial_it_orig.set_primal_x(curr_it_resto.primal_x());
