@@ -36,19 +36,19 @@ Index LinearSystem<PdSystemResto<OcpType>>::m(const ProblemInfo<RestoType<OcpTyp
 
 void LinearSystem<PdSystemResto<OcpType>>::get_rhs(VecRealView &out)
 {
-    out.block(info_.number_of_tangent_variables, info_.pd_resto_offset_primal) = rhs_f_x_;
-    out.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_slack) = rhs_f_s_;
-    out.block(info_.number_of_eq_constraints, info_.pd_resto_offset_mult) = rhs_g_;
-    out.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_zl) = rhs_cl_;
-    out.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_zu) = rhs_cu_;
+    info_.pd_resto_x(out) = rhs_f_x_;
+    info_.pd_resto_spn(out) = rhs_f_s_;
+    info_.pd_resto_mult(out) = rhs_g_;
+    info_.pd_resto_zl(out) = rhs_cl_;
+    info_.pd_resto_zu(out) = rhs_cu_;
 }
 void LinearSystem<PdSystemResto<OcpType>>::set_rhs(const VecRealView &in)
 {
-    rhs_f_x_ = in.block(info_.number_of_tangent_variables, info_.pd_resto_offset_primal);
-    rhs_f_s_ = in.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_slack);
-    rhs_g_ = in.block(info_.number_of_eq_constraints, info_.pd_resto_offset_mult);
-    rhs_cl_ = in.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_zl);
-    rhs_cu_ = in.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_zu);
+    rhs_f_x_ = info_.pd_resto_x(in);
+    rhs_f_s_ = info_.pd_resto_spn(in);
+    rhs_g_ = info_.pd_resto_mult(in);
+    rhs_cl_ = info_.pd_resto_zl(in);
+    rhs_cu_ = info_.pd_resto_zu(in);
 }
 
 //    [ H + D_x    0        A_e^T  A_d^T  A_i^T    0     0  ] [ x   ] = [ -f_x ]
@@ -61,36 +61,34 @@ void LinearSystem<PdSystemResto<OcpType>>::set_rhs(const VecRealView &in)
 void LinearSystem<PdSystemResto<OcpType>>::apply_on_right(const VecRealView &x, Scalar alpha,
                                                           const VecRealView &y, VecRealView &out)
 {
-    VecRealView x_primal = x.block(info_.number_of_tangent_variables, info_.pd_resto_offset_primal);
-    VecRealView x_slack =
-        x.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_slack);
-    VecRealView mult = x.block(info_.number_of_eq_constraints, info_.pd_resto_offset_mult);
-    VecRealView mult_eq = mult.block(info_.number_of_g_eq_path, info_.offset_g_eq_path);
-    VecRealView mult_ineq = mult.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack);
-    VecRealView mult_dyn = mult.block(info_.number_of_g_eq_dyn, info_.offset_g_eq_dyn);
-    VecRealView zl = x.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_zl);
-    VecRealView zu = x.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_zu);
+    VecRealView x_primal = info_.pd_resto_x(x);
+    VecRealView x_slack = info_.pd_resto_spn(x);
+    VecRealView mult = info_.pd_resto_mult(x);
+    VecRealView mult_eq = info_.g_eq_path(mult);
+    VecRealView mult_ineq = info_.g_eq_slack(mult);
+    VecRealView mult_dyn = info_.g_eq_dyn(mult);
+    VecRealView zl = info_.pd_resto_zl(x);
+    VecRealView zu = info_.pd_resto_zu(x);
 
-    VecRealView out_x = out.block(info_.number_of_tangent_variables, info_.pd_resto_offset_primal);
-    VecRealView out_s =
-        out.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_slack);
-    VecRealView out_mult = out.block(info_.number_of_eq_constraints, info_.pd_resto_offset_mult);
-    VecRealView out_mult_eq = out_mult.block(info_.number_of_g_eq_path, info_.offset_g_eq_path);
-    VecRealView out_mult_ineq = out_mult.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack);
-    VecRealView out_mult_dyn = out_mult.block(info_.number_of_g_eq_dyn, info_.offset_g_eq_dyn);
-    VecRealView out_zl = out.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_zl);
-    VecRealView out_zu = out.block(info_.number_of_slack_variables_resto, info_.pd_resto_offset_zu);
+    VecRealView out_x = info_.pd_resto_x(out);
+    VecRealView out_s = info_.pd_resto_spn(out);
+    VecRealView out_mult = info_.pd_resto_mult(out);
+    VecRealView out_mult_eq = info_.g_eq_path(out_mult);
+    VecRealView out_mult_ineq = info_.g_eq_slack(out_mult);
+    VecRealView out_mult_dyn = info_.g_eq_dyn(out_mult);
+    VecRealView out_zl = info_.pd_resto_zl(out);
+    VecRealView out_zu = info_.pd_resto_zu(out);
 
-    VecRealView D_x_x = D_x_.block(info_.number_of_tangent_variables, info_.offset_primal);
-    VecRealView D_x_s = D_x_.block(info_.number_of_slack_variables_resto, info_.offset_slack);
+    VecRealView D_x_x = info_.x(D_x_);
+    VecRealView D_x_s = info_.spn(D_x_);
 
-    VecRealView s = x_slack.block(info_.number_of_slack_variables, info_.offset_s);
-    VecRealView p = x_slack.block(info_.number_of_eq_constraints, info_.offset_p);
-    VecRealView n = x_slack.block(info_.number_of_eq_constraints, info_.offset_n);
+    VecRealView s = info_.slack_s(x_slack);
+    VecRealView p = info_.slack_p(x_slack);
+    VecRealView n = info_.slack_n(x_slack);
 
-    VecRealView out_s_s = out_s.block(info_.number_of_slack_variables, info_.offset_s);
-    VecRealView out_s_p = out_s.block(info_.number_of_eq_constraints, info_.offset_p);
-    VecRealView out_s_n = out_s.block(info_.number_of_eq_constraints, info_.offset_n);
+    VecRealView out_s_s = info_.slack_s(out_s);
+    VecRealView out_s_p = info_.slack_p(out_s);
+    VecRealView out_s_n = info_.slack_n(out_s);
 
     out = alpha * y;
     // out_x += Hx
@@ -106,19 +104,19 @@ void LinearSystem<PdSystemResto<OcpType>>::apply_on_right(const VecRealView &x, 
     // out_s -= I @ lam_I
     out_s_s = out_s_s - mult_ineq;
 
-    out_s_p.block(info_.number_of_g_eq_path, info_.offset_g_eq_path) =
-        out_s_p.block(info_.number_of_g_eq_path, info_.offset_g_eq_path) +
-        mult.block(info_.number_of_g_eq_path, info_.offset_g_eq_path);
-    out_s_n.block(info_.number_of_g_eq_path, info_.offset_g_eq_path) =
-        out_s_n.block(info_.number_of_g_eq_path, info_.offset_g_eq_path) -
-        mult.block(info_.number_of_g_eq_path, info_.offset_g_eq_path);
+    info_.g_eq_path(out_s_p) =
+        info_.g_eq_path(out_s_p) +
+        info_.g_eq_path(mult);
+    info_.g_eq_path(out_s_n) =
+        info_.g_eq_path(out_s_n) -
+        info_.g_eq_path(mult);
 
-    out_s_p.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack) =
-        out_s_p.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack) +
-        mult.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack);
-    out_s_n.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack) =
-        out_s_n.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack) -
-        mult.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack);
+    info_.g_eq_slack(out_s_p) =
+        info_.g_eq_slack(out_s_p) +
+        info_.g_eq_slack(mult);
+    info_.g_eq_slack(out_s_n) =
+        info_.g_eq_slack(out_s_n) -
+        info_.g_eq_slack(mult);
 
     // out_s -= -I @ zl + I @ zu
     out_s = out_s - zl + zu;
@@ -128,11 +126,9 @@ void LinearSystem<PdSystemResto<OcpType>>::apply_on_right(const VecRealView &x, 
     out_mult_ineq = out_mult_ineq - s;
     // out_mult_eq += -D_e @ lam_e
     if (!De_is_zero_)
-        out_mult_eq =
-            out_mult_eq - D_e_.block(info_.number_of_g_eq_path, info_.offset_g_eq_path) * mult_eq;
+        out_mult_eq = out_mult_eq - info_.g_eq_path(D_e_) * mult_eq;
     // out_mult_ineq = -D_i @ lam_i
-    out_mult_ineq =
-        out_mult_ineq - D_e_.block(info_.number_of_g_eq_slack, info_.offset_g_eq_slack) * mult_ineq;
+    out_mult_ineq = out_mult_ineq - info_.g_eq_slack(D_e_) * mult_ineq;
     // out_mult += p - n
     out_mult = out_mult + p - n;
     // out_zl += -Zl_i @ s

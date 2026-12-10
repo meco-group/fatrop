@@ -15,7 +15,8 @@ namespace fatrop
     template <typename ProblemType>
     IpNlpResto<ProblemType>::IpNlpResto(const NlpSp &nlp)
         : nlp_orig_(nlp), problem_dims_(nlp->problem_dims()),
-          x_reference_(nlp->nlp_dims().number_of_variables +
+          // [x, s]; restoration only runs when x has as many primal as tangent variables
+          x_reference_(nlp->nlp_dims().number_of_tangent_variables +
                        nlp->nlp_dims().number_of_ineq_constraints),
           dr_(x_reference_.m()), proximal_hessian_(x_reference_.m())
     {
@@ -77,7 +78,7 @@ namespace fatrop
     {
         // the original gradient lands in grad_x and the slack part of grad_s, both are
         // overwritten by the restoration gradient below
-        VecRealView grad_ss = grad_s.block(info.number_of_slack_variables, 0);
+        VecRealView grad_ss = info.slack_s(grad_s);
         hess.Hx = 0.;
         hess.Hs = 0.;
         Index ret = nlp_orig_->eval_derivatives(info, 0.0, primal_x, primal_s, lam, grad_x, grad_ss,
@@ -95,8 +96,8 @@ namespace fatrop
     {
         Index ret = nlp_orig_->eval_constraint_violation(info, primal_x, primal_s, res);
         // now we add the +p and -n slack variables where applicable
-        VecRealView p = primal_s.block(info.number_of_eq_constraints, info.offset_p);
-        VecRealView n = primal_s.block(info.number_of_eq_constraints, info.offset_n);
+        VecRealView p = info.slack_p(primal_s);
+        VecRealView n = info.slack_n(primal_s);
         res = res + if_else(info.constraint_allows_dual_damping, p - n, VecRealScalar(res.m(), 0.));
         return ret;
     }
@@ -108,18 +109,17 @@ namespace fatrop
                                                            const VecRealView &primal_s,
                                                            VecRealView &grad_x, VecRealView &grad_s)
     {
-        VecRealView dr_x = dr_.block(info.number_of_primal_variables, 0);
-        VecRealView x_reference_x = x_reference_.block(info.number_of_primal_variables, 0);
+        VecRealView dr_x = info.x(dr_);
+        VecRealView x_reference_x = info.x(x_reference_);
         grad_x = zeta_ * dr_x * dr_x * (primal_x - x_reference_x);
-        VecRealView dr_s = dr_.block(info.number_of_slack_variables, info.offset_slack);
-        VecRealView x_reference_s =
-            x_reference_.block(info.number_of_slack_variables, info.offset_slack);
-        VecRealView grad_ss = grad_s.block(info.number_of_slack_variables, 0);
-        VecRealView primal_s_s = primal_s.block(info.number_of_slack_variables, 0);
+        VecRealView dr_s = info.s(dr_);
+        VecRealView x_reference_s = info.s(x_reference_);
+        VecRealView grad_ss = info.slack_s(grad_s);
+        VecRealView primal_s_s = info.slack_s(primal_s);
         grad_ss = zeta_ * dr_s * dr_s * (primal_s_s - x_reference_s);
 
-        VecRealView gs_p = grad_s.block(info.number_of_eq_constraints, info.offset_p);
-        VecRealView gs_n = grad_s.block(info.number_of_eq_constraints, info.offset_n);
+        VecRealView gs_p = info.slack_p(grad_s);
+        VecRealView gs_n = info.slack_n(grad_s);
         gs_p = if_else(info.constraint_allows_dual_damping, VecRealScalar(gs_p.m(), rho_),
                        VecRealScalar(gs_p.m(), 0.));
         gs_n = if_else(info.constraint_allows_dual_damping, VecRealScalar(gs_n.m(), rho_),
@@ -135,16 +135,15 @@ namespace fatrop
                                                   const VecRealView &primal_s, Scalar &res)
     {
         res = 0.;
-        VecRealView dr_x = dr_.block(info.number_of_primal_variables, 0);
-        VecRealView x_reference_x = x_reference_.block(info.number_of_primal_variables, 0);
+        VecRealView dr_x = info.x(dr_);
+        VecRealView x_reference_x = info.x(x_reference_);
         res += 0.5 * zeta_ * sumsqr(dr_x * (primal_x - x_reference_x));
-        VecRealView dr_s = dr_.block(info.number_of_slack_variables, info.offset_slack);
-        VecRealView x_reference_s =
-            x_reference_.block(info.number_of_slack_variables, info.offset_slack);
-        VecRealView primal_s_s = primal_s.block(info.number_of_slack_variables, 0);
+        VecRealView dr_s = info.s(dr_);
+        VecRealView x_reference_s = info.s(x_reference_);
+        VecRealView primal_s_s = info.slack_s(primal_s);
         res += 0.5 * zeta_ * sumsqr(dr_s * (primal_s_s - x_reference_s));
-        VecRealView p = primal_s.block(info.number_of_eq_constraints, info.offset_p);
-        VecRealView n = primal_s.block(info.number_of_eq_constraints, info.offset_n);
+        VecRealView p = info.slack_p(primal_s);
+        VecRealView n = info.slack_n(primal_s);
         res += rho_ *
                sum(if_else(info.constraint_allows_dual_damping, p + n, VecRealScalar(p.m(), 0.)));
         return 0;
@@ -155,21 +154,19 @@ namespace fatrop
                                               VecRealView &upper_bounds)
     {
         // get the bounds for s
-        VecRealView lower_bounds_s = lower_bounds.block(info.number_of_slack_variables, 0);
-        VecRealView upper_bounds_s = upper_bounds.block(info.number_of_slack_variables, 0);
+        VecRealView lower_bounds_s = info.slack_s(lower_bounds);
+        VecRealView upper_bounds_s = info.slack_s(upper_bounds);
         nlp_orig_->get_bounds(info, lower_bounds_s, upper_bounds_s);
         // set the lower bounds for the constraints that allow dual damping to zero otherwise -infty
-        lower_bounds.block(info.number_of_eq_constraints, info.offset_p) = if_else(
+        info.slack_p(lower_bounds) = if_else(
             info.constraint_allows_dual_damping, VecRealScalar(info.number_of_eq_constraints, 0.),
             VecRealScalar(info.number_of_eq_constraints, -std::numeric_limits<Scalar>::infinity()));
-        lower_bounds.block(info.number_of_eq_constraints, info.offset_n) = if_else(
+        info.slack_n(lower_bounds) = if_else(
             info.constraint_allows_dual_damping, VecRealScalar(info.number_of_eq_constraints, 0.),
             VecRealScalar(info.number_of_eq_constraints, -std::numeric_limits<Scalar>::infinity()));
         // set the upper bounds to infty
-        upper_bounds.block(info.number_of_eq_constraints, info.offset_p) =
-            std::numeric_limits<Scalar>::infinity();
-        upper_bounds.block(info.number_of_eq_constraints, info.offset_n) =
-            std::numeric_limits<Scalar>::infinity();
+        info.slack_p(upper_bounds) = std::numeric_limits<Scalar>::infinity();
+        info.slack_n(upper_bounds) = std::numeric_limits<Scalar>::infinity();
 
         return 0;
     }
@@ -184,9 +181,8 @@ namespace fatrop
     void IpNlpResto<ProblemType>::add_proximal_hessian(const RestoInfo &info, RestoHessian &hess)
     {
         proximal_hessian_ = zeta_ * dr_ * dr_;
-        hess.Hx = hess.Hx + proximal_hessian_.block(info.number_of_tangent_variables, 0);
-        hess.Hs = hess.Hs +
-                  proximal_hessian_.block(info.number_of_slack_variables, info.offset_slack);
+        hess.Hx = hess.Hx + info.x(proximal_hessian_);
+        hess.Hs = hess.Hs + info.s(proximal_hessian_);
     }
 
     template <typename ProblemType>
@@ -194,8 +190,8 @@ namespace fatrop
                                                    const VecRealView &x_reference,
                                                    const VecRealView &s_reference)
     {
-        x_reference_.block(info.number_of_primal_variables, 0) = x_reference;
-        x_reference_.block(info.number_of_slack_variables, info.offset_slack) = s_reference;
+        info.x(x_reference_) = x_reference;
+        info.s(x_reference_) = s_reference;
         dr_ = 1. / max(VecRealScalar(x_reference_.m(), 1.), abs(x_reference_));
     }
 

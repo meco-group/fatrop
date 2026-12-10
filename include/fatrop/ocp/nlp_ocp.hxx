@@ -209,9 +209,9 @@ namespace fatrop
             }
         }
         // add -s to the slack constraints
-        res.block(info.number_of_g_eq_slack, info.offset_g_eq_slack) =
-            res.block(info.number_of_g_eq_slack, info.offset_g_eq_slack) -
-            primal_s.block(info.number_of_g_eq_slack, 0);
+        info.g_eq_slack(res) =
+            info.g_eq_slack(res) -
+            info.slack_s(primal_s);
         return 0;
     }
 
@@ -220,7 +220,7 @@ namespace fatrop
         const OcpInfo &info, const Scalar objective_scale, const VecRealView &primal_x,
         const VecRealView &primal_s, VecRealView &grad_x, VecRealView &grad_s)
     {
-        grad_s.block(info.number_of_g_eq_slack, 0) = 0;
+        info.slack_s(grad_s) = 0;
         const Scalar *primal_x_p = primal_x.data();
         Scalar *grad_x_p = grad_x.data();
         for (Index k = 0; k < info.dims.K; k++)

@@ -30,7 +30,6 @@ TEST_F(ProblemInfoTest, ConstructorAndOffsets)
             EXPECT_EQ(problem_info.dims.K, 3);
 
             // Test primal offsets
-            EXPECT_EQ(problem_info.offset_primal, 0);
             EXPECT_EQ(problem_info.offsets_primal_u, std::vector<Index>({0, 6, 14}));
             EXPECT_EQ(problem_info.offsets_primal_x, std::vector<Index>({2, 9, 18}));
 

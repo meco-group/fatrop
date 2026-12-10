@@ -25,9 +25,9 @@ namespace fatrop
                                                  const VecRealView &y, VecRealView &out)
     {
         out = alpha * y;
-        out.block(info.number_of_slack_variables, 0) =
-            out.block(info.number_of_slack_variables, 0) -
-            mult_eq.block(info.number_of_slack_variables, info.offset_g_eq_slack);
+        info.slack_s(out) =
+            info.slack_s(out) -
+            info.g_eq_slack(mult_eq);
     }
 } // namespace fatrop
 

@@ -21,8 +21,6 @@ namespace fatrop
         IpIterateRestoType &curr_it_resto = data_resto.current_iterate();
         Index n_s = info.number_of_slack_variables;
         Index n_eq = info.number_of_eq_constraints;
-        Index offset_n = info.offset_n;
-        Index offset_p = info.offset_p;
         // compute barrier parameter
         Scalar resto_mu = std::max(curr_it_orig.mu(), norm_inf(curr_it_orig.constr_viol()));
         data_resto.current_iterate().set_mu(resto_mu);
@@ -30,11 +28,10 @@ namespace fatrop
         // copy x from the original data to the resto data
         curr_it_resto.set_primal_x(curr_it_orig.primal_x());
         // copy s from the original data to the resto data
-        // curr_it_resto.set_primal_s(curr_it_orig.primal_s().block(n_s, 0));
-        curr_it_resto.primal_s().block(n_s, 0) = curr_it_orig.primal_s().block(n_s, 0);
+        info.slack_s(curr_it_resto.primal_s()) = curr_it_orig.primal_s();
         VecRealView constr = curr_it_orig.constr_viol();
-        VecRealView p = curr_it_resto.primal_s().block(n_eq, offset_p);
-        VecRealView n = curr_it_resto.primal_s().block(n_eq, offset_n);
+        VecRealView p = info.slack_p(curr_it_resto.primal_s());
+        VecRealView n = info.slack_n(curr_it_resto.primal_s());
         // xx =  (mu - rho* constr) / (2*rho)
         // p = xx * sqrt(xx**2 + mu*constr / (2rho))
         // n = constr + n
@@ -47,13 +44,13 @@ namespace fatrop
         VecRealView zl_resto = curr_it_resto.dual_bounds_l();
         VecRealView zu_resto = curr_it_resto.dual_bounds_u();
 
-        zl_resto.block(n_s, 0) = min(zl_orig, VecRealScalar(n_s, rho_));
-        zu_resto.block(n_s, 0) = min(zu_orig, VecRealScalar(n_s, rho_));
-        zl_resto.block(n_eq, offset_p) = resto_mu * 1. / p;
-        zl_resto.block(n_eq, offset_n) = resto_mu * 1. / n;
+        info.slack_s(zl_resto) = min(zl_orig, VecRealScalar(n_s, rho_));
+        info.slack_s(zu_resto) = min(zu_orig, VecRealScalar(n_s, rho_));
+        info.slack_p(zl_resto) = resto_mu * 1. / p;
+        info.slack_n(zl_resto) = resto_mu * 1. / n;
         // also set the upper bounds to 0. for convention
-        zu_resto.block(n_eq, offset_p) = VecRealScalar(n_eq, 0.);
-        zu_resto.block(n_eq, offset_n) = VecRealScalar(n_eq, 0.);
+        info.slack_p(zu_resto) = VecRealScalar(n_eq, 0.);
+        info.slack_n(zu_resto) = VecRealScalar(n_eq, 0.);
         // initialize the dual multipliers to zero
         curr_it_resto.set_dual_eq(VecRealScalar(info.number_of_eq_constraints, 0.));
     }

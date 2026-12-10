@@ -25,12 +25,12 @@ namespace fatrop
                                                  const VecRealView &y, VecRealView &out)
     {
         out = alpha * y;
-        out.block(info.number_of_slack_variables, info.offset_s) =
-            out.block(info.number_of_slack_variables, info.offset_s) -
-            mult_eq.block(info.number_of_slack_variables, info.offset_g_eq_slack);
+        info.slack_s(out) =
+            info.slack_s(out) -
+            info.g_eq_slack(mult_eq);
         const Index n_eq = info.number_of_eq_constraints;
-        VecRealView out_p = out.block(n_eq, info.offset_p);
-        VecRealView out_n = out.block(n_eq, info.offset_n);
+        VecRealView out_p = info.slack_p(out);
+        VecRealView out_n = info.slack_n(out);
         out_p = out_p +
                 if_else(info.constraint_allows_dual_damping, mult_eq, VecRealScalar(n_eq, 0.));
         out_n = out_n -

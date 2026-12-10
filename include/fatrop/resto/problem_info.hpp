@@ -6,6 +6,7 @@
 #define __fatrop_resto_problem_info_hpp__
 
 #include "fatrop/context/context.hpp"
+#include "fatrop/linear_algebra/vector.hpp"
 #include "fatrop/nlp/problem_info.hpp"
 #include "fatrop/resto/dims.hpp"
 
@@ -36,7 +37,6 @@ namespace fatrop
 
             offset_slack_p = this->offset_slack + n_s;
             offset_slack_n = offset_slack_p + n_eq;
-            offset_s = 0;
             offset_p = n_s;
             offset_n = offset_p + n_eq;
         }
@@ -57,10 +57,51 @@ namespace fatrop
         Index offset_slack_p;
         Index offset_slack_n;
 
-        /// Offsets of s, p and n in the slack vector [s, p, n]
-        Index offset_s;
+        /// Offsets of p and n in the slack vector [s, p, n]; s starts it
         Index offset_p;
         Index offset_n;
+
+        /// Slack part [s, p, n] of a vector over [x, s, p, n]
+        VecRealView spn(const VecRealView &v) const
+        {
+            return v.block(number_of_slack_variables_resto, this->offset_slack);
+        }
+        /// p and n parts of a vector over the slacks [s, p, n]
+        VecRealView slack_p(const VecRealView &v) const
+        {
+            return v.block(this->number_of_eq_constraints, offset_p);
+        }
+        VecRealView slack_n(const VecRealView &v) const
+        {
+            return v.block(this->number_of_eq_constraints, offset_n);
+        }
+        /// p and n together
+        VecRealView slack_pn(const VecRealView &v) const
+        {
+            return v.block(2 * this->number_of_eq_constraints, offset_p);
+        }
+
+        /// Parts of a vector over the primal-dual system [x, s, p, n, lam, zl, zu]
+        VecRealView pd_resto_x(const VecRealView &v) const
+        {
+            return v.block(this->number_of_tangent_variables, pd_resto_offset_primal);
+        }
+        VecRealView pd_resto_spn(const VecRealView &v) const
+        {
+            return v.block(number_of_slack_variables_resto, pd_resto_offset_slack);
+        }
+        VecRealView pd_resto_mult(const VecRealView &v) const
+        {
+            return v.block(this->number_of_eq_constraints, pd_resto_offset_mult);
+        }
+        VecRealView pd_resto_zl(const VecRealView &v) const
+        {
+            return v.block(number_of_slack_variables_resto, pd_resto_offset_zl);
+        }
+        VecRealView pd_resto_zu(const VecRealView &v) const
+        {
+            return v.block(number_of_slack_variables_resto, pd_resto_offset_zu);
+        }
     };
 } // namespace fatrop
 
