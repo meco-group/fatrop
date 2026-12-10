@@ -17,6 +17,7 @@ if(FATROP_WITH_OCP)
         ocp/pd_solver_orig.cpp
         ocp/pd_system_resto.cpp
         ocp/instantiate.cpp
+        soft/instantiate_ocp.cpp
     )
 endif()
 
@@ -32,6 +33,7 @@ if(FATROP_WITH_DENSE)
         dense/pd_system_resto.cpp
         dense/nlp_dense.cpp
         dense/instantiate.cpp
+        soft/instantiate_dense.cpp
     )
 endif()
 
@@ -54,35 +56,6 @@ if(FATROP_WITH_GRAPH)
         graph/pd_solver_orig.cpp
         graph/pd_system_resto.cpp
         graph/instantiate.cpp
-    )
-endif()
-
-# The soft-constraint layer, instantiated for the OCP and dense problem types
-if(FATROP_WITH_OCP AND FATROP_WITH_DENSE)
-    list(APPEND FATROP_SOURCES
-        soft/ip_alg_builder.cpp
-        soft/ip_algorithm.cpp
-        soft/ip_convergence_check.cpp
-        soft/ip_convergence_check_resto.cpp
-        soft/ip_data.cpp
-        soft/ip_eq_mult_initializer.cpp
-        soft/ip_initializer.cpp
-        soft/ip_initializer_resto.cpp
-        soft/ip_iterate.cpp
-        soft/ip_iteration_output.cpp
-        soft/ip_iteration_output_resto.cpp
-        soft/ip_linesearch.cpp
-        soft/ip_mu_update.cpp
-        soft/ip_nlp_orig.cpp
-        soft/ip_nlp_resto.cpp
-        soft/ip_resto_phase_min_cl1.cpp
-        soft/ip_search_dir.cpp
-        soft/nlp_soft.cpp
-        soft/pd_solver_orig.cpp
-        soft/pd_solver_resto.cpp
-        soft/pd_system_orig.cpp
-        soft/pd_system_resto.cpp
-        soft/problem_info.cpp
     )
 endif()
 
