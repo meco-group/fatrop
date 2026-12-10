@@ -8,12 +8,23 @@
 #include "fatrop/graph/jacobian.hpp"
 #include "fatrop/graph/problem_info.hpp"
 #include "fatrop/linear_algebra/blasfeo_operations.hpp"
+#include <algorithm>
 
 using namespace fatrop;
 
+namespace
+{
+Index max_of(const std::vector<Index> &v)
+{
+    return v.empty() ? 0 : *std::max_element(v.begin(), v.end());
+}
+} // namespace
+
 AugSystemSolver<GraphProblem>::AugSystemSolver(const ProblemInfo<GraphProblem> &info)
     : info_(info), M_(*info.sparsity), rhs_(info.dims.nx_tan),
-      chol_(std::make_unique<BlockCholeskySolver>(*info.sparsity))
+      chol_(std::make_unique<BlockCholeskySolver>(*info.sparsity)),
+      scaled_jac_(max_of(info.dims.block_sizes_tan), max_of(info.dims.ng_ineq)),
+      scaled_rhs_(max_of(info.dims.ng_ineq))
 {
 }
 
@@ -34,7 +45,7 @@ namespace
 // contributions onto a freshly-copied lower-triangle of H.
 void assemble_M(const ProblemInfo<GraphProblem> &info, Hessian<GraphProblem> &hessian,
                 Jacobian<GraphProblem> &jacobian, const VecRealView &D_x, const VecRealView &D_s,
-                BlockPdMatrix &M)
+                MatRealView &scaled_jac, BlockPdMatrix &M)
 {
     const auto &sp = M.sparsity();
     // 1. Copy the lower-triangle blocks of H into M (same sparsity, same
@@ -60,8 +71,8 @@ void assemble_M(const ProblemInfo<GraphProblem> &info, Hessian<GraphProblem> &he
         // place; refactorisations rebuild from scratch each solve so it is
         // safe to mutate.
         MatRealAllocated &Ak = jacobian.Gg_ineqt[k];
-        // Build temporary scaled copy.
-        MatRealAllocated scaled(nk, ngk);
+        // Build the scaled copy in the scratch matrix.
+        MatRealView scaled = scaled_jac.block(nk, ngk, 0, 0);
         gese(nk, ngk, 0.0, scaled, 0, 0);
         // scaled = Ak^T (top nk rows of the transposed-Jacobian matrix).
         gecp(nk, ngk, Ak, 0, 0, scaled, 0, 0);
@@ -90,7 +101,7 @@ void assemble_M(const ProblemInfo<GraphProblem> &info, Hessian<GraphProblem> &he
 // rhs_x = f + sum_k A_k^T D_s_k^{-1} g_k.
 void assemble_rhs(const ProblemInfo<GraphProblem> &info, const Jacobian<GraphProblem> &jacobian,
                   const VecRealView &D_s, const VecRealView &f, const VecRealView &g,
-                  VecRealView &rhs)
+                  VecRealView &scaled_rhs, VecRealView &rhs)
 {
     veccp(info.dims.nx_tan, f, 0, rhs, 0);
     for (Index k = 0; k < info.dims.num_blocks; ++k)
@@ -103,7 +114,7 @@ void assemble_rhs(const ProblemInfo<GraphProblem> &info, const Jacobian<GraphPro
         const Index s_off = info.offset_g_eq_slack + info.dims.ng_ineq_offsets[k];
         // Build the per-block scaled RHS vector g_k / D_s_k, then accumulate
         // A_k^T (g_k / D_s_k) into rhs[block k].
-        VecRealAllocated scaled(ngk);
+        VecRealView scaled = scaled_rhs.block(ngk, 0);
         for (Index i = 0; i < ngk; ++i)
             scaled(i) = g(s_off + i) / D_s(s_off + i);
         gemv_n(nk, ngk, 1.0, jacobian.Gg_ineqt[k], 0, 0, scaled, 0, 1.0, rhs, x_off, rhs, x_off);
@@ -120,8 +131,8 @@ LinsolReturnFlag AugSystemSolver<GraphProblem>::solve(const ProblemInfo<GraphPro
                                                        VecRealView &x, VecRealView &eq_mult)
 {
     M_.set_zero();
-    assemble_M(info, hessian, jacobian, D_x, D_s, M_);
-    assemble_rhs(info, jacobian, D_s, f, g, rhs_);
+    assemble_M(info, hessian, jacobian, D_x, D_s, scaled_jac_, M_);
+    assemble_rhs(info, jacobian, D_s, f, g, scaled_rhs_, rhs_);
 
     // The block-Cholesky solver expects to solve M x = -rhs. Wrap rhs_ in a
     // linear system view and call solve_in_place: it will overwrite the rhs_
@@ -175,7 +186,7 @@ LinsolReturnFlag AugSystemSolver<GraphProblem>::solve_rhs(const ProblemInfo<Grap
 {
     // Rebuild only the right-hand side; the Cholesky factor produced by the
     // most recent `solve` call is reused.
-    assemble_rhs(info, jacobian, D_s, f, g, rhs_);
+    assemble_rhs(info, jacobian, D_s, f, g, scaled_rhs_, rhs_);
     LinearSystem<GraphType> ls(M_, rhs_);
     chol_->solve_rhs_impl(ls, rhs_);
     veccp(info.dims.nx_tan, rhs_, 0, x, 0);

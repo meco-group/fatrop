@@ -98,6 +98,11 @@ namespace fatrop
 
         // Block-Cholesky solver for M.
         std::unique_ptr<BlockCholeskySolver> chol_;
+
+        // Scratch for the scaled Jacobian and right-hand side of one block, sized for the
+        // largest block so that solving does not allocate.
+        MatRealAllocated scaled_jac_;
+        VecRealAllocated scaled_rhs_;
     };
 } // namespace fatrop
 
