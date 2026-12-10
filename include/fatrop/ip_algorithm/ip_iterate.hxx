@@ -9,6 +9,8 @@
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_iterate.hpp"
 #include "fatrop/ip_algorithm/ip_timings.hpp"
+#include "fatrop/ip_algorithm/slack_jacobian.hpp"
+#include "fatrop/resto/slack_jacobian.hpp"
 #include <algorithm>
 #include <cmath>
 namespace fatrop
@@ -119,6 +121,10 @@ namespace fatrop
         constr_viol();
         return constr_viol_inf_;
     }
+    template <typename ProblemType> const VecRealView IpIterate<ProblemType>::constr_viol_ineq()
+    {
+        return constr_viol().block(info_->number_of_g_eq_slack, info_->offset_g_eq_slack);
+    }
     template <typename ProblemType>
     const VecRealView &IpIterate<ProblemType>::dual_infeasibility_x()
     {
@@ -149,8 +155,8 @@ namespace fatrop
         {
             ScopedTimer _t(timings_->compute_dual_infeasibility_s, *timings_);
             dual_infeasibility_s_ = obj_gradient_s() + dual_bounds_u_ - dual_bounds_l_;
-            nlp_->apply_jacobian_s_transpose(info(), dual_eq_, 1.0, dual_infeasibility_s_,
-                                             dual_infeasibility_s_);
+            slack_jacobian_transpose_apply_on_right(info(), dual_eq_, 1.0, dual_infeasibility_s_,
+                                                    dual_infeasibility_s_);
             dual_infeasibility_s_inf_ = norm_inf(dual_infeasibility_s_);
             dual_infeasibility_s_evaluated_ = true;
         }

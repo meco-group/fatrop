@@ -16,21 +16,23 @@
 #include "fatrop/ip_algorithm/fwd.hpp"
 #include "fatrop/nlp/fwd.hpp"
 #include "fatrop/ip_algorithm/ip_convergence_check.hpp"
+#include "fatrop/resto/type.hpp"
 namespace fatrop
 {
     template <typename ProblemType>
-    class IpConvergenceCheckResto : public IpConvergenceCheck<ProblemType>
+    class IpConvergenceCheckResto : public IpConvergenceCheck<RestoType<ProblemType>>
     {
-        typedef IpConvergenceCheck<ProblemType> Base;
-        typedef IpData<ProblemType> IpDataType;
-        typedef std::shared_ptr<IpDataType> IpDataSp;
+        typedef IpConvergenceCheck<RestoType<ProblemType>> Base;
+        typedef std::shared_ptr<IpData<ProblemType>> IpDataSp;
+        typedef std::shared_ptr<IpData<RestoType<ProblemType>>> IpDataRestoSp;
         typedef ProblemInfo<ProblemType> ProblemInfoType;
         typedef IpIterate<ProblemType> IpIterateType;
+        typedef IpIterate<RestoType<ProblemType>> IpIterateRestoType;
         typedef std::shared_ptr<IpLineSearchBase> IpLineSearchSp;
         typedef std::weak_ptr<IpLineSearchBase> IpLineSearchWp;
 
     public:
-        IpConvergenceCheckResto(const IpDataSp &data_orig, const IpDataSp &data_resto);
+        IpConvergenceCheckResto(const IpDataSp &data_orig, const IpDataRestoSp &data_resto);
         IpConvergenceStatus check_converged() override;
         void register_options(OptionRegistry &registry) override;
         void reset() override;
@@ -44,7 +46,7 @@ namespace fatrop
         bool first_resto_iter_;
         Index successive_resto_iter_;
         IpDataSp data_orig_;
-        IpDataSp data_resto_;
+        IpDataRestoSp data_resto_;
         IpLineSearchWp line_search_orig_;
     };
 

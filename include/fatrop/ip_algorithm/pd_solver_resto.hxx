@@ -9,6 +9,7 @@
 #include "fatrop/ip_algorithm/slack_elimination.hpp"
 #include "fatrop/linear_algebra/linear_solver.hxx"
 #include "fatrop/linear_algebra/vector.hpp"
+#include "fatrop/resto/problem_info.hpp"
 
 namespace fatrop
 {
@@ -63,7 +64,7 @@ namespace fatrop
 
     template <typename ProblemType>
     PdSolverResto<ProblemType>::PdSolverResto(
-        const ProblemInfo<ProblemType> &info,
+        const ProblemInfo<RestoType<ProblemType>> &info,
         const std::shared_ptr<PdSolverOrig<ProblemType>> &orig_solver)
         : LinearSolver<PdSolverResto<ProblemType>, PdSystemResto<ProblemType>>(
               LinearSystem<PdSystemResto<ProblemType>>::m(info)),
@@ -98,7 +99,7 @@ namespace fatrop
     template <typename ProblemType>
     void PdSolverResto<ProblemType>::reduce(LinearSystem<PdSystemResto<ProblemType>> &ls)
     {
-        const ProblemInfo<ProblemType> &info = ls.info_;
+        const ProblemInfo<RestoType<ProblemType>> &info = ls.info_;
         const Index n_pn = 2 * info.number_of_eq_constraints;
         internal::resto_reduce(info, ls.D_x_.block(n_pn, info.offset_slack_p),
                                ls.Sl_i_.block(n_pn, info.offset_p),
@@ -112,7 +113,7 @@ namespace fatrop
     void PdSolverResto<ProblemType>::dereduce(LinearSystem<PdSystemResto<ProblemType>> &ls,
                                               VecRealView &x)
     {
-        const ProblemInfo<ProblemType> &info = ls.info_;
+        const ProblemInfo<RestoType<ProblemType>> &info = ls.info_;
         const Index n_s = info.number_of_slack_variables;
         const Index n_eq = info.number_of_eq_constraints;
         const Index n_pn = 2 * n_eq;
@@ -138,7 +139,7 @@ namespace fatrop
     LinearSystem<PdSystemType<ProblemType>>
     PdSolverResto<ProblemType>::orig_system(LinearSystem<PdSystemResto<ProblemType>> &ls)
     {
-        const ProblemInfo<ProblemType> &info = ls.info_;
+        const ProblemInfo<RestoType<ProblemType>> &info = ls.info_;
         const Index n_s = info.number_of_slack_variables;
         VecRealView rhs_f_s = ls.rhs_f_s_.block(n_s, 0);
         VecRealView rhs_cl = ls.rhs_cl_.block(n_s, 0);

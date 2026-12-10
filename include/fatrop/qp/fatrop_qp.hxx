@@ -433,7 +433,8 @@ namespace fatrop
             std::make_shared<PdSolverOrig<ProblemType>>(*problem_info_, aug_system_solver_);
 
         eq_mult_initializer_ =
-            std::make_shared<IpEqMultInitializer<ProblemType>>(ipdata_, pd_solver_);
+            std::make_shared<IpEqMultInitializer<PdSolverOrig<ProblemType>, ProblemType>>(
+                ipdata_, pd_solver_);
         if (options_registry_)
             options_registry_->register_options(*eq_mult_initializer_);
 

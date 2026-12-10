@@ -87,12 +87,6 @@ namespace
         {
             inner_->get_primal_damping(info, damping);
         }
-        void apply_jacobian_s_transpose(const ProblemInfo<DenseType> &info,
-                                        const VecRealView &multipliers, const Scalar alpha,
-                                        const VecRealView &y, VecRealView &out) override
-        {
-            inner_->apply_jacobian_s_transpose(info, multipliers, alpha, y, out);
-        }
         void callback(const IpData<DenseType> &ip_data) override { ++iterations; }
 
         Index hess_calls = 0;
@@ -187,9 +181,9 @@ TEST(EvalDerivatives, RestoMatchesIndividualEvaluations)
 {
     auto nlp = std::make_shared<IpNlpResto<DenseType>>(
         std::make_shared<NlpDense>(std::make_shared<DenseTestProblem>()));
-    auto data = std::make_shared<IpData<DenseType>>(nlp);
-    IpIterate<DenseType> &a = data->current_iterate();
-    IpIterate<DenseType> &b = data->trial_iterate();
+    auto data = std::make_shared<IpData<RestoType<DenseType>>>(nlp);
+    IpIterate<RestoType<DenseType>> &a = data->current_iterate();
+    IpIterate<RestoType<DenseType>> &b = data->trial_iterate();
     const NlpDims &dims = nlp->nlp_dims();
     VecRealAllocated x(dims.number_of_variables), s(dims.number_of_ineq_constraints),
         lam(dims.number_of_eq_constraints);
@@ -199,7 +193,7 @@ TEST(EvalDerivatives, RestoMatchesIndividualEvaluations)
         s(i) = 0.5 + 0.2 * i;
     for (Index i = 0; i < lam.m(); ++i)
         lam(i) = 1.0 - 0.7 * i;
-    for (IpIterate<DenseType> *it : {&a, &b})
+    for (IpIterate<RestoType<DenseType>> *it : {&a, &b})
     {
         it->set_primal_x(x);
         it->set_primal_s(s);

@@ -51,7 +51,8 @@ namespace fatrop
         typedef std::shared_ptr<IpNlpOrig<ProblemType>> IpNlpOrigSp;
         typedef std::shared_ptr<PdSolverOrig<ProblemType>> PdSolverSp;
         typedef std::shared_ptr<IpInitializer<ProblemType>> InitializerSp;
-        typedef std::shared_ptr<IpEqMultInitializer<ProblemType>> EqMultInitSp;
+        typedef std::shared_ptr<IpEqMultInitializer<PdSolverOrig<ProblemType>, ProblemType>>
+            EqMultInitSp;
 
         MehrotraQpAlgorithm(const IpDataSp &ipdata, const IpNlpOrigSp &nlp_orig,
                             const PdSolverSp &pd_solver, const InitializerSp &initializer,
@@ -154,7 +155,8 @@ namespace fatrop
         std::shared_ptr<AugSystemSolver<ProblemType>> aug_system_solver_;
         std::shared_ptr<PdSolverOrig<ProblemType>> pd_solver_;
         std::shared_ptr<IpInitializer<ProblemType>> initializer_;
-        std::shared_ptr<IpEqMultInitializer<ProblemType>> eq_mult_initializer_;
+        std::shared_ptr<IpEqMultInitializer<PdSolverOrig<ProblemType>, ProblemType>>
+            eq_mult_initializer_;
         std::shared_ptr<MehrotraQpAlgorithm<ProblemType>> algorithm_;
         OptionRegistry *options_registry_ = nullptr;
     };

@@ -89,17 +89,6 @@ Index NlpDense::get_initial_primal(const DenseInfo &info, VecRealView &primal_x)
 
 void NlpDense::get_primal_damping(const DenseInfo &info, VecRealView &damping) { damping = 0; }
 
-void NlpDense::apply_jacobian_s_transpose(const DenseInfo &info, const VecRealView &multipliers,
-                                          const Scalar alpha, const VecRealView &y,
-                                          VecRealView &out)
-{
-    // out = alpha * y, then subtract the (slack-equality) multiplier block.
-    out = alpha * y;
-    out.block(info.number_of_slack_variables, 0) =
-        out.block(info.number_of_slack_variables, 0) -
-        multipliers.block(info.number_of_slack_variables, info.offset_g_eq_slack);
-}
-
 void NlpDense::apply_retraction(const DenseInfo &info, const VecRealView &primal_x,
                                 const VecRealView &delta_primal_x, const Scalar alpha,
                                 VecRealView &primal_x_next)

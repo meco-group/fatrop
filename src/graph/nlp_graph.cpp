@@ -121,16 +121,6 @@ void NlpGraph::get_primal_damping(const GraphInfo & /*info*/, VecRealView &dampi
     damping = lm_lambda_;
 }
 
-void NlpGraph::apply_jacobian_s_transpose(const GraphInfo &info, const VecRealView &multipliers,
-                                          const Scalar alpha, const VecRealView &y,
-                                          VecRealView &out)
-{
-    out = alpha * y;
-    out.block(info.number_of_slack_variables, 0) =
-        out.block(info.number_of_slack_variables, 0) -
-        multipliers.block(info.number_of_slack_variables, info.offset_g_eq_slack);
-}
-
 void NlpGraph::apply_retraction(const GraphInfo & /*info*/, const VecRealView &primal_x,
                                 const VecRealView &delta_primal_x, const Scalar alpha,
                                 VecRealView &primal_x_next)

@@ -33,8 +33,8 @@ class IpSearchDirTestReso : public ::testing::Test
 protected:
     IpSearchDirTestReso()
         : ocp(std::make_shared<OcpTestProblem>()), nlp(std::make_shared<NlpOcp>(ocp)),
-          nlp_resto(std::make_shared<IpNlpResto<OcpType>>(nlp)), info(nlp->problem_dims()),
-          data(std::make_shared<IpData<OcpType>>(nlp_resto)),
+          nlp_resto(std::make_shared<IpNlpResto<OcpType>>(nlp)), info(nlp_resto->problem_dims()),
+          data(std::make_shared<IpData<RestoType<OcpType>>>(nlp_resto)),
           aug_solver(std::make_shared<AugSystemSolver<OcpType>>(info)),
           solver(std::make_shared<PdSolverOrig<OcpType>>(info, aug_solver)),
           resto_solver(std::make_shared<PdSolverResto<OcpType>>(info, solver)),
@@ -56,12 +56,12 @@ protected:
     std::shared_ptr<OcpTestProblem> ocp;
     std::shared_ptr<NlpOcp> nlp;
     std::shared_ptr<IpNlpResto<OcpType>> nlp_resto;
-    ProblemInfo<OcpType> info;
-    std::shared_ptr<IpData<OcpType>> data;
+    ProblemInfo<RestoType<OcpType>> info;
+    std::shared_ptr<IpData<RestoType<OcpType>>> data;
     std::shared_ptr<AugSystemSolver<OcpType>> aug_solver;
     std::shared_ptr<PdSolverOrig<OcpType>> solver;
     std::shared_ptr<PdSolverResto<OcpType>> resto_solver;
-    IpSearchDirImpl<PdSolverResto<OcpType>, OcpType> search_dir;
+    IpSearchDirImpl<PdSolverResto<OcpType>, RestoType<OcpType>> search_dir;
 };
 
 TEST_F(IpSearchDirTestReso, SolveLinearSystem) { EXPECT_NO_THROW(search_dir.compute_search_dir()); }

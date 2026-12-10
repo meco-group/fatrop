@@ -9,6 +9,7 @@
 #include "fatrop/graph/fwd.hpp"
 #include "fatrop/graph/problem_type.hpp"
 #include "fatrop/ip_algorithm/pd_system_resto.hpp"
+#include "fatrop/resto/fwd.hpp"
 #include "fatrop/linear_algebra/fwd.hpp"
 #include "fatrop/linear_algebra/vector.hpp"
 
@@ -28,15 +29,15 @@ namespace fatrop
         friend class PdSolverResto<GraphProblem>;
 
     public:
-        LinearSystem(const ProblemInfo<GraphProblem> &info, Jacobian<GraphProblem> &jac,
-                     Hessian<GraphProblem> &hess, const VecRealView &D_x, bool De_is_zero,
-                     const VecRealView &D_e, const VecRealView &Sl_i, const VecRealView &Su_i,
-                     const VecRealView &Zl_i, const VecRealView &Zu_i, VecRealView &rhs_f_x,
-                     VecRealView &rhs_f_s, VecRealView &rhs_g, VecRealView &rhs_cl,
-                     VecRealView &rhs_cu);
+        LinearSystem(const ProblemInfo<RestoType<GraphProblem>> &info,
+                     Jacobian<RestoType<GraphProblem>> &jac, Hessian<RestoType<GraphProblem>> &hess,
+                     const VecRealView &D_x, bool De_is_zero, const VecRealView &D_e,
+                     const VecRealView &Sl_i, const VecRealView &Su_i, const VecRealView &Zl_i,
+                     const VecRealView &Zu_i, VecRealView &rhs_f_x, VecRealView &rhs_f_s,
+                     VecRealView &rhs_g, VecRealView &rhs_cl, VecRealView &rhs_cu);
 
         Index m() const { return m_; }
-        static Index m(const ProblemInfo<GraphProblem> &info);
+        static Index m(const ProblemInfo<RestoType<GraphProblem>> &info);
 
         void get_rhs(VecRealView &out);
         void set_rhs(const VecRealView &in);
@@ -44,10 +45,10 @@ namespace fatrop
                             VecRealView &out);
 
     private:
-        const ProblemInfo<GraphProblem> &info_;
+        const ProblemInfo<RestoType<GraphProblem>> &info_;
         const Index m_;
-        Jacobian<GraphProblem> &jac_;
-        Hessian<GraphProblem> &hess_;
+        Jacobian<RestoType<GraphProblem>> &jac_;
+        Hessian<RestoType<GraphProblem>> &hess_;
         const VecRealView D_x_;
         bool De_is_zero_;
         const VecRealView D_e_;

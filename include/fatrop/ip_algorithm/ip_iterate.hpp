@@ -17,6 +17,28 @@
 
 namespace fatrop
 {
+    // for printing purposes and debugging
+    // note that this saves info about the step from previous to current iterate
+    // (shared by the original and the restoration problem)
+    struct IpStepInfo
+    {
+        Scalar alpha_primal = 0.;
+        Scalar alpha_dual = 0.;
+        Scalar step_length = 0.;
+        Scalar inertia_correction_primal = 0.;
+        Scalar inertia_correction_dual = 0.;
+        char alpha_primal_type = 'x';
+        Index ls_iter = 0.;
+    };
+    // for printing purposes and debugging
+    // this contains information about the search direction
+    // computed at the current iterate
+    struct IpSearchDirInfo
+    {
+        Scalar inertia_correction_primal = 0.;
+        Scalar inertia_correction_dual = 0.;
+    };
+
     /**
      * @brief Represents an iterate in the Interior Point (IP) algorithm for a given problem type.
      *
@@ -258,7 +280,6 @@ namespace fatrop
         /**
          * @brief Computes and returns the inequality constraint violation vector.
          * @return Constant reference to the inequality constraint violation vector.
-         * @note This requires specialization for the ProblemType.
          */
         const VecRealView constr_viol_ineq();
 
@@ -456,26 +477,8 @@ namespace fatrop
          */
         void eval_derivatives();
 
-        // for printing purposes and debugging
-        // note that this saves info about the step from previous to current iterate
-        struct StepInfo
-        {
-            Scalar alpha_primal = 0.;
-            Scalar alpha_dual = 0.;
-            Scalar step_length = 0.;
-            Scalar inertia_correction_primal = 0.;
-            Scalar inertia_correction_dual = 0.;
-            char alpha_primal_type = 'x';
-            Index ls_iter = 0.;
-        };
-        // for printing purposes and debugging
-        // this contains information about the search direction
-        // computed at the current iterate
-        struct SearchDirInfo
-        {
-            Scalar inertia_correction_primal = 0.;
-            Scalar inertia_correction_dual = 0.;
-        };
+        typedef IpStepInfo StepInfo;
+        typedef IpSearchDirInfo SearchDirInfo;
 
         /**
          * @brief Returns the step information.

@@ -10,6 +10,7 @@
 #include "fatrop/linear_algebra/linear_solver.hpp"
 #include "fatrop/linear_algebra/vector.hpp"
 #include "fatrop/nlp/fwd.hpp"
+#include "fatrop/resto/fwd.hpp"
 #include <memory>
 
 namespace fatrop
@@ -24,7 +25,7 @@ namespace fatrop
      * with PdSolverOrig<ProblemType>.
      *
      * The restoration phase system is laid out as [x, s, p, n, lam, zl, zu], with offsets
-     * pd_resto_offset_* in ProblemInfo<ProblemType>, and the original system as
+     * pd_resto_offset_* in ProblemInfo<RestoType<ProblemType>>, and the original system as
      * [x, s, lam, zl, zu], with offsets pd_orig_offset_*.
      *
      * @tparam ProblemType The type of optimization problem being solved.
@@ -34,7 +35,7 @@ namespace fatrop
         : public LinearSolver<PdSolverResto<ProblemType>, PdSystemResto<ProblemType>>
     {
     public:
-        PdSolverResto(const ProblemInfo<ProblemType> &info,
+        PdSolverResto(const ProblemInfo<RestoType<ProblemType>> &info,
                       const std::shared_ptr<PdSolverOrig<ProblemType>> &orig_solver);
         LinsolReturnFlag solve_once_impl(LinearSystem<PdSystemResto<ProblemType>> &ls,
                                          VecRealView &x);

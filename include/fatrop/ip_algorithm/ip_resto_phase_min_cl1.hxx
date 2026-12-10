@@ -26,7 +26,7 @@ namespace fatrop
     template <typename ProblemType>
     IpRestoPhaseMinCl1<ProblemType>::IpRestoPhaseMinCl1(
         const IpAlgorithmSp &resto_ip_algorithm, const IpEqMultInitializerSp &eq_mult_initializer,
-        const IpDataSp &ip_data_orig, const IpDataSp &ip_data_resto,
+        const IpDataSp &ip_data_orig, const IpDataRestoSp &ip_data_resto,
         const IpNlpRestoSp &ip_nlp_resto)
         : resto_ip_algorithm_(resto_ip_algorithm), eq_mult_initializer_(eq_mult_initializer),
           ip_data_orig_(ip_data_orig), ip_data_resto_(ip_data_resto), ip_nlp_resto_(ip_nlp_resto)
@@ -38,7 +38,7 @@ namespace fatrop
         count_resto_++;
         // initialize the ip_data_resto_ to have the data of the original problem
         ip_data_resto_->set_iteration_number(ip_data_orig_->iteration_number() + 1);
-        IpIterateType &curr_it_resto = ip_data_resto_->current_iterate();
+        IpIterateRestoType &curr_it_resto = ip_data_resto_->current_iterate();
         IpIterateType &curr_it_orig = ip_data_orig_->current_iterate();
         // todo make sure that step info is set just before restoration phase is called in line
         const ProblemInfoType &info = curr_it_orig.info();
@@ -50,7 +50,7 @@ namespace fatrop
 
         int retval = -1;
 
-        IpIterateType &trial_it_resto = ip_data_resto_->trial_iterate();
+        IpIterateRestoType &trial_it_resto = ip_data_resto_->trial_iterate();
         IpIterateType &trial_it_orig = ip_data_orig_->trial_iterate();
 
         if (resto_status != IpSolverReturnFlag::Success)

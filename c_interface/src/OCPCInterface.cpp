@@ -315,16 +315,6 @@ namespace fatrop
     {
         damping = 0.0;
     }
-    void FatropOcpCMapping::apply_jacobian_s_transpose(const ProblemInfo<OcpType> &info,
-                                                       const VecRealView &multipliers,
-                                                       const Scalar alpha, const VecRealView &y,
-                                                       VecRealView &out)
-    {
-        out = alpha * y;
-        out.block(info.number_of_slack_variables, 0) =
-            out.block(info.number_of_slack_variables, 0) -
-            multipliers.block(info.number_of_slack_variables, info.offset_g_eq_slack);
-    }
 
     // Stream buffer for std::cout like printing
     class FatropOcpCStreambuf : public std::streambuf

@@ -66,9 +66,6 @@ namespace fatrop
                                          VecRealView &primal_x) = 0;
         virtual void get_primal_damping(const ProblemInfo<ProblemType> &info,
                                         VecRealView &damping) = 0;
-        virtual void apply_jacobian_s_transpose(const ProblemInfo<ProblemType> &info,
-                                                const VecRealView &multipliers, const Scalar alpha,
-                                                const VecRealView &y, VecRealView &out) = 0;
         /**
          * @brief Compute the retracted primal variable
          *        primal_x_next = retract(primal_x, alpha * delta_primal_x).

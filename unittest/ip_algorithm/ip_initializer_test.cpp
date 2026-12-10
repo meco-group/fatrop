@@ -27,7 +27,8 @@ namespace fatrop
                   aug_solver(std::make_shared<AugSystemSolver<OcpType>>(info)),
                   linear_solver(std::make_shared<PdSolverOrig<OcpType>>(info, aug_solver)),
                   eq_mult_initializer(
-                      std::make_shared<IpEqMultInitializer<OcpType>>(ipdata, linear_solver)),
+                      std::make_shared<IpEqMultInitializer<PdSolverOrig<OcpType>, OcpType>>(
+                          ipdata, linear_solver)),
                   initializer(std::make_shared<IpInitializer<OcpType>>(ipdata, eq_mult_initializer))
             {
                 ipdata->current_iterate().set_dual_bounds_l(
@@ -43,7 +44,8 @@ namespace fatrop
             VecRealAllocated D_x, D_eq;
             std::shared_ptr<AugSystemSolver<OcpType>> aug_solver;
             std::shared_ptr<PdSolverOrig<OcpType>> linear_solver;
-            std::shared_ptr<IpEqMultInitializer<OcpType>> eq_mult_initializer;
+            std::shared_ptr<IpEqMultInitializer<PdSolverOrig<OcpType>, OcpType>>
+                eq_mult_initializer;
             std::shared_ptr<IpInitializer<OcpType>> initializer;
         };
 

@@ -47,9 +47,6 @@ namespace fatrop
                          VecRealView &upper_bounds) override;
         Index get_initial_primal(const ProblemInfo<OcpType> &info, VecRealView &primal_x) override;
         void get_primal_damping(const ProblemInfo<OcpType> &info, VecRealView &damping) override;
-        void apply_jacobian_s_transpose(const ProblemInfo<OcpType> &info,
-                                                const VecRealView &multipliers, const Scalar alpha,
-                                                const VecRealView &y, VecRealView &out) override;
         void apply_retraction(const ProblemInfo<OcpType> &info, const VecRealView &primal_x,
                               const VecRealView &delta_primal_x, const Scalar alpha,
                               VecRealView &primal_x_next) override;

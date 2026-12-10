@@ -11,6 +11,9 @@
 #include "fatrop/ocp/type.hpp"
 #include "fatrop/ocp/aug_system_solver.hpp"
 // #include "fatrop/ocp/problem_info.hpp"
+#include "fatrop/resto/hessian.hpp"
+#include "fatrop/resto/jacobian.hpp"
+#include "fatrop/resto/problem_info.hpp"
 
 namespace fatrop
 {

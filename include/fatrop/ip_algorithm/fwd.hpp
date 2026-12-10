@@ -15,7 +15,7 @@ namespace fatrop
     template <typename ProblemType> class PdSolverResto;
     template <typename ProblemType> class PdSystemResto;
     template <typename ProblemType> struct IpIterate;
-    template <typename ProblemType> class IpEqMultInitializer;
+    template <typename LinearSolverType, typename ProblemType> class IpEqMultInitializer;
     template <typename ProblemType> class IpEqMultInitializerResto;
     template <typename ProblemType> class IpConvergenceCheckResto;
     template <typename SolverType, typename ProblemType> class IpSearchDirImpl;

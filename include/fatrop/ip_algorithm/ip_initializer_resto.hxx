@@ -14,11 +14,11 @@ namespace fatrop
 {
     template <typename ProblemType> void IpInitializerResto<ProblemType>::initialize()
     {
-        IpDataType &data_orig = *data_orig_;
-        IpDataType &data_resto = *data_resto_;
-        const InfoType &info = data_orig.info();
+        IpData<ProblemType> &data_orig = *data_orig_;
+        IpData<RestoType<ProblemType>> &data_resto = *data_resto_;
+        const ProblemInfo<RestoType<ProblemType>> &info = data_resto.info();
         IpIterateType &curr_it_orig = data_orig.current_iterate();
-        IpIterateType &curr_it_resto = data_resto.current_iterate();
+        IpIterateRestoType &curr_it_resto = data_resto.current_iterate();
         Index n_s = info.number_of_slack_variables;
         Index n_eq = info.number_of_eq_constraints;
         Index offset_n = info.offset_n;
