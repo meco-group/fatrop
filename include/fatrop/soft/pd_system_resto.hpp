@@ -9,6 +9,7 @@
 #include "fatrop/ip_algorithm/pd_system_resto.hpp"
 #include "fatrop/linear_algebra/fwd.hpp"
 #include "fatrop/linear_algebra/vector.hpp"
+#include "fatrop/resto/fwd.hpp"
 #include "fatrop/soft/fwd.hpp"
 
 namespace fatrop
@@ -24,14 +25,15 @@ namespace fatrop
         friend class PdSolverResto<SoftType<Base>>;
 
     public:
-        LinearSystem(const ProblemInfo<SoftType<Base>> &info, Jacobian<SoftType<Base>> &jac,
-                     Hessian<SoftType<Base>> &hess, const VecRealView &D_x, bool De_is_zero,
-                     const VecRealView &D_e, const VecRealView &Sl_i, const VecRealView &Su_i,
-                     const VecRealView &Zl_i, const VecRealView &Zu_i, VecRealView &rhs_f_x,
-                     VecRealView &rhs_f_s, VecRealView &rhs_g, VecRealView &rhs_cl,
-                     VecRealView &rhs_cu);
+        LinearSystem(const ProblemInfo<RestoType<SoftType<Base>>> &info,
+                     Jacobian<RestoType<SoftType<Base>>> &jac,
+                     Hessian<RestoType<SoftType<Base>>> &hess, const VecRealView &D_x,
+                     bool De_is_zero, const VecRealView &D_e, const VecRealView &Sl_i,
+                     const VecRealView &Su_i, const VecRealView &Zl_i, const VecRealView &Zu_i,
+                     VecRealView &rhs_f_x, VecRealView &rhs_f_s, VecRealView &rhs_g,
+                     VecRealView &rhs_cl, VecRealView &rhs_cu);
         Index m() const { return m_; }
-        static Index m(const ProblemInfo<SoftType<Base>> &info);
+        static Index m(const ProblemInfo<RestoType<SoftType<Base>>> &info);
         void get_rhs(VecRealView &out);
         void set_rhs(const VecRealView &in);
         void apply_on_right(const VecRealView &x, Scalar alpha, const VecRealView &y,
@@ -42,10 +44,10 @@ namespace fatrop
                                                                VecRealView &rhs_g);
 
     private:
-        const ProblemInfo<SoftType<Base>> &info_;
+        const ProblemInfo<RestoType<SoftType<Base>>> &info_;
         const Index m_;
-        Jacobian<SoftType<Base>> &jac_;
-        Hessian<SoftType<Base>> &hess_;
+        Jacobian<RestoType<SoftType<Base>>> &jac_;
+        Hessian<RestoType<SoftType<Base>>> &hess_;
         const VecRealView D_x_;
         bool De_is_zero_;
         const VecRealView D_e_;

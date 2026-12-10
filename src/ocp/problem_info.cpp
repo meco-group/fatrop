@@ -50,9 +50,8 @@ ProblemInfo<OcpType>::ProblemInfo(const ProblemDims<OcpType> &dims)
     std::transform(dims.number_of_states.begin(), dims.number_of_states.end(),
                    dims.number_of_controls.begin(), number_of_stage_variables.begin(),
                    std::plus<Index>());
-    offset_primal = 0;
-    compute_offsets(number_of_stage_variables.begin(), number_of_stage_variables.end(),
-                    offset_primal, offsets_primal_u.begin());
+    compute_offsets(number_of_stage_variables.begin(), number_of_stage_variables.end(), 0,
+                    offsets_primal_u.begin());
     // the offsets for the states for a stage is the sum of the offsets for the control + the number
     // of controls
     std::transform(offsets_primal_u.begin(), offsets_primal_u.end(),
@@ -65,9 +64,8 @@ ProblemInfo<OcpType>::ProblemInfo(const ProblemDims<OcpType> &dims)
                    number_of_stage_tangent_variables.begin(), std::plus<Index>());
     number_of_tangent_variables = std::accumulate(number_of_stage_tangent_variables.begin(),
                                                   number_of_stage_tangent_variables.end(), 0);
-    offset_tangent = 0;
     compute_offsets(number_of_stage_tangent_variables.begin(),
-                    number_of_stage_tangent_variables.end(), offset_tangent,
+                    number_of_stage_tangent_variables.end(), 0,
                     offsets_tangent_u.begin());
     std::transform(offsets_tangent_u.begin(), offsets_tangent_u.end(),
                    dims.number_of_tangent_controls.begin(), offsets_tangent_x.begin(),
@@ -108,21 +106,7 @@ ProblemInfo<OcpType>::ProblemInfo(const ProblemDims<OcpType> &dims)
     pd_orig_offset_zl = pd_orig_offset_mult + number_of_eq_constraints;
     pd_orig_offset_zu = pd_orig_offset_zl + number_of_slack_variables;
 
-    number_of_slack_variables_resto = number_of_slack_variables + 2 * number_of_eq_constraints;
-
-    pd_resto_offset_primal = 0;
-    pd_resto_offset_slack = pd_resto_offset_primal + number_of_tangent_variables;
-    pd_resto_offset_mult = pd_resto_offset_slack + number_of_slack_variables_resto;
-    pd_resto_offset_zl = pd_resto_offset_mult + number_of_eq_constraints;
-    pd_resto_offset_zu = pd_resto_offset_zl + number_of_slack_variables_resto;
-    //
-    pd_resto_offset_zp = pd_resto_offset_zl + number_of_slack_variables;
-    pd_resto_offset_zn = pd_resto_offset_zp + number_of_eq_constraints;
-    offset_slack_p = offset_slack + number_of_slack_variables;
-    offset_slack_n = offset_slack_p + number_of_eq_constraints;
-    offset_s = 0;
-    offset_p = number_of_slack_variables;
-    offset_n = offset_p + number_of_eq_constraints;
+    // the dynamics constraints are never relaxed in the restoration phase
     constraint_allows_dual_damping = std::vector<bool>(number_of_eq_constraints, true);
     for (Index i = 0; i < number_of_g_eq_dyn; i++)
         constraint_allows_dual_damping[i + offset_g_eq_dyn] = false;

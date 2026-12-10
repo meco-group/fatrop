@@ -209,6 +209,7 @@ LinsolReturnFlag AugSystemSolver<OcpType>::solve(const ProblemInfo<OcpType> &inf
             }
             // inertia correction
             diaad(nu + nx, 1.0, D_x, offset_u, RSQrqt_tilde[k], 0, 0);
+            diaad(nu + nx, 1.0, hessian.Hx, offset_u, RSQrqt_tilde[k], 0, 0);
         }
         //////// TRANSFORM_AND_SUBSEQ
         {
@@ -542,6 +543,7 @@ LinsolReturnFlag AugSystemSolver<OcpType>::solve(const ProblemInfo<OcpType> &inf
             }
             // inertia correction
             diaad(nu + nx, 1.0, D_x, offset_u, RSQrqt_tilde[k], 0, 0);
+            diaad(nu + nx, 1.0, hessian.Hx, offset_u, RSQrqt_tilde[k], 0, 0);
         }
 
         //////// TRANSFORM_AND_SUBSEQ

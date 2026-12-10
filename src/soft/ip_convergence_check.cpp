@@ -8,5 +8,7 @@
 using namespace fatrop;
 
 template class fatrop::IpConvergenceCheck<OcpSoftType>;
+template class fatrop::IpConvergenceCheck<RestoType<OcpSoftType>>;
 
 template class fatrop::IpConvergenceCheck<DenseSoftType>;
+template class fatrop::IpConvergenceCheck<RestoType<DenseSoftType>>;

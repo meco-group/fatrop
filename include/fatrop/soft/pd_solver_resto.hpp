@@ -27,7 +27,7 @@ namespace fatrop
         : public LinearSolver<PdSolverResto<SoftType<Base>>, PdSystemResto<SoftType<Base>>>
     {
     public:
-        PdSolverResto(const ProblemInfo<SoftType<Base>> &info,
+        PdSolverResto(const ProblemInfo<RestoType<SoftType<Base>>> &info,
                       const std::shared_ptr<PdSolverOrig<SoftType<Base>>> &orig_solver);
         LinsolReturnFlag solve_once_impl(LinearSystem<PdSystemResto<SoftType<Base>>> &ls,
                                          VecRealView &x);

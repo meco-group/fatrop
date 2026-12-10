@@ -13,7 +13,7 @@ namespace fatrop
 {
     template <typename ProblemType>
     IpIterationOutputResto<ProblemType>::IpIterationOutputResto(const IpDataSp &ipdata_orig,
-                                                                const IpDataSp &ipdata_resto)
+                                                                const IpDataRestoSp &ipdata_resto)
         : ipdata_orig_(ipdata_orig), ipdata_resto_(ipdata_resto)
     {
     }
@@ -48,7 +48,7 @@ namespace fatrop
         // the iterate is saved in the trial iterate of the original ip data
         // (this is set in ip_convergence_check_resto.hxx)
         IpIterateType &trial_it = ipdata_orig_->trial_iterate();
-        IpIterateType &curr_it_resto = ipdata_resto_->current_iterate();
+        IpIterateRestoType &curr_it_resto = ipdata_resto_->current_iterate();
         const Index iter = ipdata_resto_->iteration_number();
         const Scalar objective = trial_it.obj_value();
         const Scalar inf_pr = norm_inf(trial_it.constr_viol());

@@ -30,14 +30,9 @@ namespace fatrop
             soft_slack_sign[j] = dims.soft_upper[j] ? -1. : 1.;
         }
 
-        // the fields that depend on the number of slack variables
+        // the only field that depends on the number of slack variables
         this->number_of_slack_variables =
             base.number_of_slack_variables + number_of_soft_slack_variables;
-        this->number_of_slack_variables_resto = this->number_of_slack_variables + 2 * n_eq;
-        this->offset_slack_p = this->offset_slack + this->number_of_slack_variables;
-        this->offset_slack_n = this->offset_slack_p + n_eq;
-        this->offset_p = this->number_of_slack_variables;
-        this->offset_n = this->offset_p + n_eq;
 
         pd_orig_offset_soft_slack = LinearSystem<PdSystemType<Base>>::m(base);
         pd_orig_offset_soft_zl = pd_orig_offset_soft_slack + number_of_soft_slack_variables;

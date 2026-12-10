@@ -1,4 +1,5 @@
 #include "fatrop/dense/problem_info.hpp"
+#include "fatrop/resto/problem_info.hpp"
 #include "gtest/gtest.h"
 
 namespace fatrop
@@ -29,7 +30,8 @@ TEST(DenseProblemInfoTest, ConstructorAndOffsets)
     EXPECT_EQ(info.pd_orig_offset_zu, 23);
 
     // restoration: extra n+p slacks per equality constraint
-    EXPECT_EQ(info.number_of_slack_variables_resto, 4 + 2 * 7);
+    ProblemInfo<RestoType<DenseType>> info_resto{ProblemDims<RestoType<DenseType>>(dims)};
+    EXPECT_EQ(info_resto.number_of_slack_variables_resto, 4 + 2 * 7);
 
     EXPECT_EQ(info.constraint_allows_dual_damping.size(), 7u);
     for (bool v : info.constraint_allows_dual_damping)

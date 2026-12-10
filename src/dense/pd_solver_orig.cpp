@@ -3,6 +3,7 @@
 //
 
 #include "fatrop/dense/pd_solver_orig.hpp"
+#include "fatrop/dense/hessian.hpp"
 #include "fatrop/dense/aug_system_solver.hpp"
 #include "fatrop/dense/problem_info.hpp"
 #include "fatrop/linear_algebra/linear_solver.hxx"
@@ -27,38 +28,35 @@ PdSolverOrig<DenseType>::PdSolverOrig(
 
 void PdSolverOrig<DenseType>::reduce(LinearSystem<PdSystemType<DenseType>> &ls)
 {
-    VecRealView gi =
-        ls.rhs_g_.block(ls.info_.number_of_slack_variables, ls.info_.offset_g_eq_slack);
+    VecRealView gi = ls.info_.g_eq_slack(ls.rhs_g_);
     sigma_inverse_ =
-        1. / (ls.D_x_.block(ls.info_.number_of_slack_variables, ls.info_.offset_slack) +
+        1. / (ls.info_.s(ls.D_x_) +
+              ls.hess_.Hs +
               1. / ls.Sl_i_ * ls.Zl_i_ + 1. / ls.Su_i_ * ls.Zu_i_);
     ss_ = ls.rhs_f_s_ + 1. / ls.Sl_i_ * ls.rhs_cl_ - 1. / ls.Su_i_ * ls.rhs_cu_;
     D_ii_ = sigma_inverse_ +
-            ls.D_e_.block(ls.info_.number_of_g_eq_slack, ls.info_.offset_g_eq_slack);
+            ls.info_.g_eq_slack(ls.D_e_);
     g_ii_ = gi + sigma_inverse_ * ss_;
 
-    gg_.block(ls.info_.dims.ng, 0) =
-        ls.rhs_g_.block(ls.info_.dims.ng, 0);
+    gg_.block(ls.info_.dims.ng, 0) = ls.rhs_g_.block(ls.info_.dims.ng, 0);
     // No dynamics block for a dense problem; skip the corresponding copy.
-    gg_.block(ls.info_.number_of_g_eq_slack, ls.info_.offset_g_eq_slack) = g_ii_;
+    ls.info_.g_eq_slack(gg_) = g_ii_;
 }
 
 void PdSolverOrig<DenseType>::dereduce(LinearSystem<PdSystemType<DenseType>> &ls, VecRealView &x)
 {
-    x.block(ls.info_.number_of_tangent_variables, ls.info_.pd_orig_offset_primal) = x_aug_;
-    x.block(ls.info_.number_of_eq_constraints, ls.info_.pd_orig_offset_mult) = mult_aug_;
-    VecRealView mult_i =
-        mult_aug_.block(ls.info_.number_of_slack_variables, ls.info_.offset_g_eq_slack);
-    x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_slack) =
-        sigma_inverse_ * (mult_i - ss_);
-    x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_zl) =
+    ls.info_.pd_orig_x(x) = x_aug_;
+    ls.info_.pd_orig_mult(x) = mult_aug_;
+    VecRealView mult_i = ls.info_.g_eq_slack(mult_aug_);
+    ls.info_.pd_orig_s(x) = sigma_inverse_ * (mult_i - ss_);
+    ls.info_.pd_orig_zl(x) =
         1. / ls.Sl_i_ *
         (-ls.rhs_cl_ -
-         ls.Zl_i_ * x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_slack));
-    x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_zu) =
+         ls.Zl_i_ * ls.info_.pd_orig_s(x));
+    ls.info_.pd_orig_zu(x) =
         1. / ls.Su_i_ *
         (-ls.rhs_cu_ +
-         ls.Zu_i_ * x.block(ls.info_.number_of_slack_variables, ls.info_.pd_orig_offset_slack));
+         ls.Zu_i_ * ls.info_.pd_orig_s(x));
 }
 
 LinsolReturnFlag PdSolverOrig<DenseType>::solve_once_impl(

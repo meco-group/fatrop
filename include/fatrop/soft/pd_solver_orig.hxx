@@ -29,16 +29,16 @@ namespace fatrop
     //    [ K_base    T^T  ] [ x_base ] = [ -rhs_base ]
     //    [ T        D_t   ] [ t, z_t ] = [ -rhs_t    ]
     //
-    // The soft slacks only have a lower bound. Eliminating t and zl_t adds X_t^{-1} to D_e and
-    // -sign X_t^{-1} ss_t to g of the constraint each soft slack relaxes, see
-    // slack_elimination.hpp. What remains is the system of the base problem.
+    // The soft slacks only have a lower bound, their Hessian is Ht. Eliminating t and zl_t adds
+    // X_t^{-1} to D_e and -sign X_t^{-1} ss_t to g of the constraint each soft slack relaxes,
+    // see slack_elimination.hpp. What remains is the system of the base problem.
     template <typename Base>
     void PdSolverOrig<SoftType<Base>>::reduce(LinearSystem<PdSystemType<SoftType<Base>>> &ls)
     {
         const ProblemInfo<SoftType<Base>> &info = ls.info_;
         const Index n_t = info.number_of_soft_slack_variables;
         const Index o_t = info.offset_soft_slack;
-        internal::slack_reduce(ls.D_x_.block(n_t, info.offset_slack + o_t),
+        internal::slack_reduce(ls.D_x_.block(n_t, info.offset_slack + o_t) + ls.hess_.Ht,
                                ls.Sl_i_.block(n_t, o_t), ls.Zl_i_.block(n_t, o_t),
                                ls.rhs_f_s_.block(n_t, o_t), ls.rhs_cl_.block(n_t, o_t),
                                X_inverse_, ss_);

@@ -67,6 +67,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve(const ProblemInfo<DenseType> 
                    RSQrqt_tilde_, 0, 0, RSQrqt_tilde_, 0, 0);
     }
     diaad(nx, 1.0, D_x, 0, RSQrqt_tilde_, 0, 0);
+    diaad(nx, 1.0, hessian.Hx, 0, RSQrqt_tilde_, 0, 0);
     // Mirror the lower triangle to the upper triangle so that the column
     // permutation below sees a symmetric matrix.
     trtr_l(nx, RSQrqt_tilde_, 0, 0, RSQrqt_tilde_, 0, 0);
@@ -148,8 +149,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve(const ProblemInfo<DenseType> 
     {
         gemv_t(nx, ng_ineq, 1.0, jacobian.Gg_ineqt, 0, 0, x, 0, 1.0, g,
                info.offset_g_eq_slack, eq_mult, info.offset_g_eq_slack);
-        eq_mult.block(ng_ineq, info.offset_g_eq_slack) =
-            eq_mult.block(ng_ineq, info.offset_g_eq_slack) / D_s.block(ng_ineq, 0);
+        info.g_eq_slack(eq_mult) = info.g_eq_slack(eq_mult) / info.slack_s(D_s);
     }
 
     return LinsolReturnFlag::SUCCESS;
@@ -197,6 +197,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve(const ProblemInfo<DenseType> 
                    RSQrqt_tilde_, 0, 0, RSQrqt_tilde_, 0, 0);
     }
     diaad(nx, 1.0, D_x, 0, RSQrqt_tilde_, 0, 0);
+    diaad(nx, 1.0, hessian.Hx, 0, RSQrqt_tilde_, 0, 0);
     // For the regularized branch there is no eq elimination, so Ppt_ tracks RSQrqt_tilde_.
     gecp(nx + 1, nx, RSQrqt_tilde_, 0, 0, Ppt_, 0, 0);
 
@@ -221,8 +222,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve(const ProblemInfo<DenseType> 
     {
         gemv_t(nx, ng_ineq, 1.0, jacobian.Gg_ineqt, 0, 0, x, 0, 1.0, g,
                info.offset_g_eq_slack, eq_mult, info.offset_g_eq_slack);
-        eq_mult.block(ng_ineq, info.offset_g_eq_slack) =
-            eq_mult.block(ng_ineq, info.offset_g_eq_slack) / D_s.block(ng_ineq, 0);
+        info.g_eq_slack(eq_mult) = info.g_eq_slack(eq_mult) / info.slack_s(D_s);
     }
     return LinsolReturnFlag::SUCCESS;
 }
@@ -302,8 +302,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve_rhs(const ProblemInfo<DenseTy
     {
         gemv_t(nx, ng_ineq, 1.0, jacobian.Gg_ineqt, 0, 0, x, 0, 1.0, g,
                info.offset_g_eq_slack, eq_mult, info.offset_g_eq_slack);
-        eq_mult.block(ng_ineq, info.offset_g_eq_slack) =
-            eq_mult.block(ng_ineq, info.offset_g_eq_slack) / D_s.block(ng_ineq, 0);
+        info.g_eq_slack(eq_mult) = info.g_eq_slack(eq_mult) / info.slack_s(D_s);
     }
     return LinsolReturnFlag::SUCCESS;
 }
@@ -351,8 +350,7 @@ LinsolReturnFlag AugSystemSolver<DenseType>::solve_rhs(const ProblemInfo<DenseTy
     {
         gemv_t(nx, ng_ineq, 1.0, jacobian.Gg_ineqt, 0, 0, x, 0, 1.0, g,
                info.offset_g_eq_slack, eq_mult, info.offset_g_eq_slack);
-        eq_mult.block(ng_ineq, info.offset_g_eq_slack) =
-            eq_mult.block(ng_ineq, info.offset_g_eq_slack) / D_s.block(ng_ineq, 0);
+        info.g_eq_slack(eq_mult) = info.g_eq_slack(eq_mult) / info.slack_s(D_s);
     }
     return LinsolReturnFlag::SUCCESS;
 }

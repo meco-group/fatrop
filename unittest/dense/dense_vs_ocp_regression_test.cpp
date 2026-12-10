@@ -113,16 +113,6 @@ public:
     {
         return inner_->get_initial_primal(info, primal_x);
     }
-    void get_primal_damping(const ProblemInfo<ProblemType> &info, VecRealView &damping) override
-    {
-        inner_->get_primal_damping(info, damping);
-    }
-    void apply_jacobian_s_transpose(const ProblemInfo<ProblemType> &info,
-                                    const VecRealView &multipliers, const Scalar alpha,
-                                    const VecRealView &y, VecRealView &out) override
-    {
-        inner_->apply_jacobian_s_transpose(info, multipliers, alpha, y, out);
-    }
 
     void callback(const IpData<ProblemType> &ip_data) override
     {

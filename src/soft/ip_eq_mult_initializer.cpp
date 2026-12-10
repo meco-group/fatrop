@@ -7,6 +7,8 @@
 
 using namespace fatrop;
 
-template class fatrop::IpEqMultInitializer<OcpSoftType>;
+template class fatrop::IpEqMultInitializer<PdSolverOrig<OcpSoftType>, OcpSoftType>;
+template class fatrop::IpEqMultInitializer<PdSolverOrig<OcpSoftType>, RestoType<OcpSoftType>>;
 
-template class fatrop::IpEqMultInitializer<DenseSoftType>;
+template class fatrop::IpEqMultInitializer<PdSolverOrig<DenseSoftType>, DenseSoftType>;
+template class fatrop::IpEqMultInitializer<PdSolverOrig<DenseSoftType>, RestoType<DenseSoftType>>;

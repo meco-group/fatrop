@@ -8,5 +8,7 @@
 using namespace fatrop;
 
 template class fatrop::IpAlgorithm<OcpSoftType>;
+template class fatrop::IpAlgorithm<RestoType<OcpSoftType>>;
 
 template class fatrop::IpAlgorithm<DenseSoftType>;
+template class fatrop::IpAlgorithm<RestoType<DenseSoftType>>;

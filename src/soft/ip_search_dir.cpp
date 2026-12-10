@@ -8,7 +8,7 @@
 using namespace fatrop;
 
 template class fatrop::IpSearchDirImpl<PdSolverOrig<OcpSoftType>, OcpSoftType>;
-template class fatrop::IpSearchDirImpl<PdSolverResto<OcpSoftType>, OcpSoftType>;
+template class fatrop::IpSearchDirImpl<PdSolverResto<OcpSoftType>, RestoType<OcpSoftType>>;
 
 template class fatrop::IpSearchDirImpl<PdSolverOrig<DenseSoftType>, DenseSoftType>;
-template class fatrop::IpSearchDirImpl<PdSolverResto<DenseSoftType>, DenseSoftType>;
+template class fatrop::IpSearchDirImpl<PdSolverResto<DenseSoftType>, RestoType<DenseSoftType>>;

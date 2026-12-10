@@ -9,6 +9,8 @@
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_iterate.hpp"
 #include "fatrop/ip_algorithm/ip_timings.hpp"
+#include "fatrop/ip_algorithm/slack_jacobian.hpp"
+#include "fatrop/resto/slack_jacobian.hpp"
 #include <algorithm>
 #include <cmath>
 namespace fatrop
@@ -40,7 +42,6 @@ namespace fatrop
         linear_decrease_barrier_evaluated_ = false;
         complementarity_l_evaluated_ = false;
         complementarity_u_evaluated_ = false;
-        primal_damping_evaluated_ = false;
         dual_l1_norms_evaluated_ = false;
     }
 
@@ -119,6 +120,10 @@ namespace fatrop
         constr_viol();
         return constr_viol_inf_;
     }
+    template <typename ProblemType> const VecRealView IpIterate<ProblemType>::constr_viol_ineq()
+    {
+        return info_->g_eq_slack(constr_viol());
+    }
     template <typename ProblemType>
     const VecRealView &IpIterate<ProblemType>::dual_infeasibility_x()
     {
@@ -149,8 +154,8 @@ namespace fatrop
         {
             ScopedTimer _t(timings_->compute_dual_infeasibility_s, *timings_);
             dual_infeasibility_s_ = obj_gradient_s() + dual_bounds_u_ - dual_bounds_l_;
-            nlp_->apply_jacobian_s_transpose(info(), dual_eq_, 1.0, dual_infeasibility_s_,
-                                             dual_infeasibility_s_);
+            slack_jacobian_transpose_apply_on_right(info(), dual_eq_, 1.0, dual_infeasibility_s_,
+                                                    dual_infeasibility_s_);
             dual_infeasibility_s_inf_ = norm_inf(dual_infeasibility_s_);
             dual_infeasibility_s_evaluated_ = true;
         }
@@ -276,16 +281,6 @@ namespace fatrop
         mu_ = value;
     };
 
-    template <typename ProblemType> const VecRealView &IpIterate<ProblemType>::primal_damping()
-    {
-        if (!primal_damping_evaluated_)
-        {
-            ScopedTimer _t(timings_->compute_primal_damping, *timings_);
-            nlp_->get_primal_damping(info(), primal_damping_);
-            primal_damping_evaluated_ = true;
-        }
-        return primal_damping_;
-    }
     template <typename ProblemType> Scalar IpIterate<ProblemType>::linear_decrease_objective()
     {
         if (!linear_decrease_objective_evaluated_)
@@ -433,8 +428,6 @@ namespace fatrop
           complementarity_u_(nlp_->nlp_dims().number_of_ineq_constraints),
           relaxed_complementarity_l_(nlp_->nlp_dims().number_of_ineq_constraints),
           relaxed_complementarity_u_(nlp_->nlp_dims().number_of_ineq_constraints),
-          primal_damping_(nlp_->nlp_dims().number_of_tangent_variables +
-                          nlp_->nlp_dims().number_of_ineq_constraints),
           hessian_(nullptr), lower_bounds_(&data.lower_bounds_), upper_bounds_(&data.upper_bounds_),
           lower_bounded_(&data.lower_bounded_), upper_bounded_(&data.upper_bounded_),
           single_lower_bounded_(&data.single_lower_bounded_),
@@ -461,7 +454,6 @@ namespace fatrop
     }
     template <typename ProblemType> Hessian<ProblemType> &IpIterate<ProblemType>::zero_hessian()
     {
-        primal_damping_ = 0.;
         (*hessian_).set_zero();
         hessian_evaluated_ = false;
         return *hessian_;

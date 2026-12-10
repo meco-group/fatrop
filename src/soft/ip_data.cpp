@@ -9,5 +9,7 @@
 using namespace fatrop;
 
 template class fatrop::IpData<OcpSoftType>;
+template class fatrop::IpData<RestoType<OcpSoftType>>;
 
 template class fatrop::IpData<DenseSoftType>;
+template class fatrop::IpData<RestoType<DenseSoftType>>;

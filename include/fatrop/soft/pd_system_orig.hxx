@@ -98,7 +98,7 @@ namespace fatrop
         out_zl = alpha * y.block(n_t, info_.pd_orig_offset_soft_zl);
         out_zu = alpha * y.block(n_t, info_.pd_orig_offset_soft_zu);
         internal::slack_apply_on_right(
-            D_x_.block(n_t, info_.offset_slack + o_t), Sl_i_.block(n_t, o_t),
+            D_x_.block(n_t, info_.offset_slack + o_t) + hess_.Ht, Sl_i_.block(n_t, o_t),
             Su_i_.block(n_t, o_t), Zl_i_.block(n_t, o_t), Zu_i_.block(n_t, o_t), t,
             x.block(n_t, info_.pd_orig_offset_soft_zl), x.block(n_t, info_.pd_orig_offset_soft_zu),
             out_t, out_zl, out_zu);

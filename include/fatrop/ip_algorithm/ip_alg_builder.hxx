@@ -21,6 +21,7 @@
 #include "fatrop/ip_algorithm/ip_search_dir.hpp"
 #include "fatrop/ip_algorithm/ip_timings.hpp"
 #include "fatrop/linear_algebra/linear_solver.hpp"
+#include "fatrop/resto/type.hpp"
 
 namespace fatrop
 {
@@ -148,7 +149,8 @@ namespace fatrop
         if (!pd_solver_)
             create_pdsolver();
         eq_mult_initializer_ =
-            std::make_shared<IpEqMultInitializer<ProblemType>>(ipdata_, pd_solver_);
+            std::make_shared<IpEqMultInitializer<PdSolverOrig<ProblemType>, ProblemType>>(
+                ipdata_, pd_solver_);
         if (options_registry_)
             options_registry_->register_options(*eq_mult_initializer_);
         return *this;
@@ -186,23 +188,24 @@ namespace fatrop
         if (options_registry_)
             options_registry_->register_options(*ip_nlp_resto);
         // create the resto ipdata
-        std::shared_ptr<IpData<ProblemType>> ip_data_resto =
-            std::make_shared<IpData<ProblemType>>(ip_nlp_resto);
+        typedef RestoType<ProblemType> Resto;
+        std::shared_ptr<IpData<Resto>> ip_data_resto =
+            std::make_shared<IpData<Resto>>(ip_nlp_resto);
         if (options_registry_)
             options_registry_->register_options(*ip_data_resto);
         // create the PdSolverResto
         std::shared_ptr<PdSolverResto<ProblemType>> pd_solver_resto =
-            std::make_shared<PdSolverResto<ProblemType>>(*problem_info_, pd_solver_);
+            std::make_shared<PdSolverResto<ProblemType>>(ip_data_resto->info(), pd_solver_);
         if (options_registry_)
             options_registry_->register_options(*pd_solver_resto);
         // create the resto search dir
-        typedef IpSearchDirImpl<PdSolverResto<ProblemType>, ProblemType> RestoSDType;
+        typedef IpSearchDirImpl<PdSolverResto<ProblemType>, Resto> RestoSDType;
         std::shared_ptr<RestoSDType> search_dir_resto =
             std::make_shared<RestoSDType>(ip_data_resto, pd_solver_resto);
         if (options_registry_)
             options_registry_->register_options(*search_dir_resto);
         // create the resto linesearch
-        typedef IpLinesearch<PdSolverResto<ProblemType>, ProblemType> RestoLSType;
+        typedef IpLinesearch<PdSolverResto<ProblemType>, Resto> RestoLSType;
         std::shared_ptr<RestoLSType> linesearch_resto =
             std::make_shared<RestoLSType>(ip_data_resto, pd_solver_resto, nullptr);
         if (options_registry_)
@@ -213,13 +216,14 @@ namespace fatrop
         if (options_registry_)
             options_registry_->register_options(*convergence_check_resto_);
         // create the mu update for the resto phase
-        std::shared_ptr<IpMonotoneMuUpdate<ProblemType>> mu_update_resto =
-            std::make_shared<IpMonotoneMuUpdate<ProblemType>>(ip_data_resto, linesearch_resto);
+        std::shared_ptr<IpMonotoneMuUpdate<Resto>> mu_update_resto =
+            std::make_shared<IpMonotoneMuUpdate<Resto>>(ip_data_resto, linesearch_resto);
         if (options_registry_)
             options_registry_->register_options(*mu_update_resto);
         // create eq mult initializer
-        std::shared_ptr<IpEqMultInitializer<ProblemType>> eq_mult_initializer_resto =
-            std::make_shared<IpEqMultInitializer<ProblemType>>(ip_data_resto, pd_solver_);
+        typedef IpEqMultInitializer<PdSolverOrig<ProblemType>, Resto> RestoEqMultInitializerType;
+        std::shared_ptr<RestoEqMultInitializerType> eq_mult_initializer_resto =
+            std::make_shared<RestoEqMultInitializerType>(ip_data_resto, pd_solver_);
         if (options_registry_)
             options_registry_->register_options(*eq_mult_initializer_resto);
         // create the resto initializer
@@ -233,11 +237,10 @@ namespace fatrop
         if (options_registry_)
             options_registry_->register_options(*iteration_output_resto);
         // create the resto algorithn
-        std::shared_ptr<IpAlgorithm<ProblemType>> resto_alg =
-            std::make_shared<IpAlgorithm<ProblemType>>(
-                search_dir_resto, linesearch_resto, initializer_resto, mu_update_resto,
-                eq_mult_initializer_resto, convergence_check_resto_, iteration_output_resto,
-                ip_data_resto);
+        std::shared_ptr<IpAlgorithm<Resto>> resto_alg = std::make_shared<IpAlgorithm<Resto>>(
+            search_dir_resto, linesearch_resto, initializer_resto, mu_update_resto,
+            eq_mult_initializer_resto, convergence_check_resto_, iteration_output_resto,
+            ip_data_resto);
         resto_phase_ = std::make_shared<IpRestoPhaseMinCl1<ProblemType>>(
             resto_alg, eq_mult_initializer_resto, ipdata_, ip_data_resto, ip_nlp_resto);
         if (options_registry_)

@@ -8,7 +8,7 @@
 using namespace fatrop;
 
 template class fatrop::IpLinesearch<PdSolverOrig<OcpSoftType>, OcpSoftType>;
-template class fatrop::IpLinesearch<PdSolverResto<OcpSoftType>, OcpSoftType>;
+template class fatrop::IpLinesearch<PdSolverResto<OcpSoftType>, RestoType<OcpSoftType>>;
 
 template class fatrop::IpLinesearch<PdSolverOrig<DenseSoftType>, DenseSoftType>;
-template class fatrop::IpLinesearch<PdSolverResto<DenseSoftType>, DenseSoftType>;
+template class fatrop::IpLinesearch<PdSolverResto<DenseSoftType>, RestoType<DenseSoftType>>;

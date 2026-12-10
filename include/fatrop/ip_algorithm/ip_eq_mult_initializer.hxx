@@ -13,9 +13,9 @@
 
 namespace fatrop
 {
-    template <typename ProblemType>
-    IpEqMultInitializer<ProblemType>::IpEqMultInitializer(const IpDataSp &ipdata,
-                                                          const PdSolverSp &linear_solver)
+    template <typename LinearSolverType, typename ProblemType>
+    IpEqMultInitializer<LinearSolverType, ProblemType>::IpEqMultInitializer(
+        const IpDataSp &ipdata, const PdSolverSp &linear_solver)
         : ipdata_(ipdata), linear_solver_(linear_solver),
           rhs_x_(ipdata->current_iterate().nlp()->nlp_dims().number_of_tangent_variables),
           rhs_s_(ipdata->current_iterate().info().number_of_slack_variables),
@@ -31,8 +31,9 @@ namespace fatrop
     {
     }
 
-    template <typename ProblemType>
-    void IpEqMultInitializer<ProblemType>::initialize_eq_mult(bool trial_it /* = false */)
+    template <typename LinearSolverType, typename ProblemType>
+    void IpEqMultInitializer<LinearSolverType, ProblemType>::initialize_eq_mult(
+        bool trial_it /* = false */)
     {
         IpIterateType &iterate = trial_it ? ipdata_->trial_iterate() : ipdata_->current_iterate();
         iterate.set_dual_eq(VecRealScalar(iterate.dual_eq().m(), 0.));
@@ -53,7 +54,7 @@ namespace fatrop
 
         bool solved = false;
         bool first_try_delta_w = true;
-        LinearSystem<PdSystemType<ProblemType>> ls(
+        typename LinearSolverType::LinearSystemType ls(
             iterate.info(), iterate.jacobian(), iterate.zero_hessian(), Dx_, true, Deq_, dummy_s_,
             dummy_s_, dummy_z_, dummy_z_, rhs_x_, rhs_s_, rhs_g_, rhs_cl_, rhs_cu_);
         LinsolReturnFlag ret = linear_solver_->solve_in_place(ls);
@@ -95,12 +96,14 @@ namespace fatrop
         }
     }
 
-    template <typename ProblemType> void IpEqMultInitializer<ProblemType>::reset()
+    template <typename LinearSolverType, typename ProblemType>
+    void IpEqMultInitializer<LinearSolverType, ProblemType>::reset()
     {
         // Empty implementation
     }
-    template <typename ProblemType>
-    void IpEqMultInitializer<ProblemType>::register_options(OptionRegistry &registry)
+    template <typename LinearSolverType, typename ProblemType>
+    void IpEqMultInitializer<LinearSolverType, ProblemType>::register_options(
+        OptionRegistry &registry)
     {
         registry.register_option("lam_max", &IpEqMultInitializer::set_lam_max, this);
     }

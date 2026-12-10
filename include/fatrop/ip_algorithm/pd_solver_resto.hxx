@@ -9,6 +9,7 @@
 #include "fatrop/ip_algorithm/slack_elimination.hpp"
 #include "fatrop/linear_algebra/linear_solver.hxx"
 #include "fatrop/linear_algebra/vector.hpp"
+#include "fatrop/resto/problem_info.hpp"
 
 namespace fatrop
 {
@@ -63,7 +64,7 @@ namespace fatrop
 
     template <typename ProblemType>
     PdSolverResto<ProblemType>::PdSolverResto(
-        const ProblemInfo<ProblemType> &info,
+        const ProblemInfo<RestoType<ProblemType>> &info,
         const std::shared_ptr<PdSolverOrig<ProblemType>> &orig_solver)
         : LinearSolver<PdSolverResto<ProblemType>, PdSystemResto<ProblemType>>(
               LinearSystem<PdSystemResto<ProblemType>>::m(info)),
@@ -98,13 +99,12 @@ namespace fatrop
     template <typename ProblemType>
     void PdSolverResto<ProblemType>::reduce(LinearSystem<PdSystemResto<ProblemType>> &ls)
     {
-        const ProblemInfo<ProblemType> &info = ls.info_;
-        const Index n_pn = 2 * info.number_of_eq_constraints;
-        internal::resto_reduce(info, ls.D_x_.block(n_pn, info.offset_slack_p),
-                               ls.Sl_i_.block(n_pn, info.offset_p),
-                               ls.Zl_i_.block(n_pn, info.offset_p),
-                               ls.rhs_f_s_.block(n_pn, info.offset_p),
-                               ls.rhs_cl_.block(n_pn, info.offset_p), ls.D_e_, ls.rhs_g_,
+        const ProblemInfo<RestoType<ProblemType>> &info = ls.info_;
+        internal::resto_reduce(info, info.slack_pn(info.spn(ls.D_x_)),
+                               info.slack_pn(ls.Sl_i_),
+                               info.slack_pn(ls.Zl_i_),
+                               info.slack_pn(ls.rhs_f_s_),
+                               info.slack_pn(ls.rhs_cl_), ls.D_e_, ls.rhs_g_,
                                X_inverse_, ss_, D_e_orig_, rhs_g_orig_);
     }
 
@@ -112,42 +112,35 @@ namespace fatrop
     void PdSolverResto<ProblemType>::dereduce(LinearSystem<PdSystemResto<ProblemType>> &ls,
                                               VecRealView &x)
     {
-        const ProblemInfo<ProblemType> &info = ls.info_;
-        const Index n_s = info.number_of_slack_variables;
+        const ProblemInfo<RestoType<ProblemType>> &info = ls.info_;
         const Index n_eq = info.number_of_eq_constraints;
-        const Index n_pn = 2 * n_eq;
-        const VecRealView orig_mult = x_orig_.block(n_eq, info.pd_orig_offset_mult);
-        x.block(info.number_of_tangent_variables, info.pd_resto_offset_primal) =
-            x_orig_.block(info.number_of_tangent_variables, info.pd_orig_offset_primal);
-        x.block(n_s, info.pd_resto_offset_slack) = x_orig_.block(n_s, info.pd_orig_offset_slack);
-        x.block(n_eq, info.pd_resto_offset_mult) = orig_mult;
-        x.block(n_s, info.pd_resto_offset_zl) = x_orig_.block(n_s, info.pd_orig_offset_zl);
-        x.block(n_s, info.pd_resto_offset_zu) = x_orig_.block(n_s, info.pd_orig_offset_zu);
+        const VecRealView orig_mult = info.pd_orig_mult(x_orig_);
+        info.pd_resto_x(x) = info.pd_orig_x(x_orig_);
+        info.slack_s(info.pd_resto_spn(x)) = info.pd_orig_s(x_orig_);
+        info.pd_resto_mult(x) = orig_mult;
+        info.slack_s(info.pd_resto_zl(x)) = info.pd_orig_zl(x_orig_);
+        info.slack_s(info.pd_resto_zu(x)) = info.pd_orig_zu(x_orig_);
 
-        VecRealView x_pn =
-            x.block(info.number_of_slack_variables_resto, info.pd_resto_offset_slack)
-                .block(n_pn, info.offset_p);
-        VecRealView x_zpn = x.block(info.number_of_slack_variables_resto, info.pd_resto_offset_zl)
-                                .block(n_pn, info.offset_p);
-        internal::resto_dereduce(info, X_inverse_, ss_, ls.Sl_i_.block(n_pn, info.offset_p),
-                                 ls.Zl_i_.block(n_pn, info.offset_p),
-                                 ls.rhs_cl_.block(n_pn, info.offset_p), orig_mult, x_pn, x_zpn);
+        VecRealView x_pn = info.slack_pn(info.pd_resto_spn(x));
+        VecRealView x_zpn = info.slack_pn(info.pd_resto_zl(x));
+        internal::resto_dereduce(info, X_inverse_, ss_, info.slack_pn(ls.Sl_i_),
+                                 info.slack_pn(ls.Zl_i_),
+                                 info.slack_pn(ls.rhs_cl_), orig_mult, x_pn, x_zpn);
     }
 
     template <typename ProblemType>
     LinearSystem<PdSystemType<ProblemType>>
     PdSolverResto<ProblemType>::orig_system(LinearSystem<PdSystemResto<ProblemType>> &ls)
     {
-        const ProblemInfo<ProblemType> &info = ls.info_;
-        const Index n_s = info.number_of_slack_variables;
-        VecRealView rhs_f_s = ls.rhs_f_s_.block(n_s, 0);
-        VecRealView rhs_cl = ls.rhs_cl_.block(n_s, 0);
-        VecRealView rhs_cu = ls.rhs_cu_.block(n_s, 0);
+        const ProblemInfo<RestoType<ProblemType>> &info = ls.info_;
+        VecRealView rhs_f_s = info.slack_s(ls.rhs_f_s_);
+        VecRealView rhs_cl = info.slack_s(ls.rhs_cl_);
+        VecRealView rhs_cu = info.slack_s(ls.rhs_cu_);
         VecRealView rhs_g = rhs_g_orig_;
         return LinearSystem<PdSystemType<ProblemType>>(
-            info, ls.jac_, ls.hess_, ls.D_x_.block(info.number_of_tangent_variables + n_s, 0),
-            false, D_e_orig_, ls.Sl_i_.block(n_s, 0), ls.Su_i_.block(n_s, 0),
-            ls.Zl_i_.block(n_s, 0), ls.Zu_i_.block(n_s, 0), ls.rhs_f_x_, rhs_f_s, rhs_g, rhs_cl,
+            info, ls.jac_, ls.hess_, info.xs(ls.D_x_),
+            false, D_e_orig_, info.slack_s(ls.Sl_i_), info.slack_s(ls.Su_i_),
+            info.slack_s(ls.Zl_i_), info.slack_s(ls.Zu_i_), ls.rhs_f_x_, rhs_f_s, rhs_g, rhs_cl,
             rhs_cu);
     }
 

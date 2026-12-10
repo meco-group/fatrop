@@ -24,7 +24,7 @@ namespace fatrop
      * slack variables, which count the soft slacks too. The primal-dual vector is the one of the
      * base problem followed by [t, zl_t, zu_t], so the inherited pd_orig_offset_* still locate
      * its first part. In the restoration phase it is followed by [p, n, zl_pn, zu_pn]; the
-     * inherited pd_resto_offset_* are not used.
+     * pd_resto_offset_* of ProblemInfo<RestoType<SoftType<Base>>> are not used.
      *
      * Pass @c base, not this object, to code of the base problem type.
      */

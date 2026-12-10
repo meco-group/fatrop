@@ -13,6 +13,7 @@
 #ifndef __fatrop_ip_resto_phase_min_cl1_hxx__
 #define __fatrop_ip_resto_phase_min_cl1_hxx__
 #include "fatrop/common/options.hpp"
+#include "fatrop/common/printing.hpp"
 #include <cmath>
 #include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
@@ -26,7 +27,7 @@ namespace fatrop
     template <typename ProblemType>
     IpRestoPhaseMinCl1<ProblemType>::IpRestoPhaseMinCl1(
         const IpAlgorithmSp &resto_ip_algorithm, const IpEqMultInitializerSp &eq_mult_initializer,
-        const IpDataSp &ip_data_orig, const IpDataSp &ip_data_resto,
+        const IpDataSp &ip_data_orig, const IpDataRestoSp &ip_data_resto,
         const IpNlpRestoSp &ip_nlp_resto)
         : resto_ip_algorithm_(resto_ip_algorithm), eq_mult_initializer_(eq_mult_initializer),
           ip_data_orig_(ip_data_orig), ip_data_resto_(ip_data_resto), ip_nlp_resto_(ip_nlp_resto)
@@ -35,10 +36,19 @@ namespace fatrop
 
     template <typename ProblemType> bool IpRestoPhaseMinCl1<ProblemType>::perform_restoration()
     {
+        // the proximal term of the restoration problem compares x with its reference in primal
+        // coordinates, which is only valid when they coincide with the tangent coordinates
+        const NlpDims &dims = ip_nlp_resto_->nlp_dims();
+        if (dims.number_of_variables != dims.number_of_tangent_variables)
+        {
+            PRINT_ERROR << "The restoration phase does not support problems on manifolds."
+                        << std::endl;
+            return false;
+        }
         count_resto_++;
         // initialize the ip_data_resto_ to have the data of the original problem
         ip_data_resto_->set_iteration_number(ip_data_orig_->iteration_number() + 1);
-        IpIterateType &curr_it_resto = ip_data_resto_->current_iterate();
+        IpIterateRestoType &curr_it_resto = ip_data_resto_->current_iterate();
         IpIterateType &curr_it_orig = ip_data_orig_->current_iterate();
         // todo make sure that step info is set just before restoration phase is called in line
         const ProblemInfoType &info = curr_it_orig.info();
@@ -50,7 +60,7 @@ namespace fatrop
 
         int retval = -1;
 
-        IpIterateType &trial_it_resto = ip_data_resto_->trial_iterate();
+        IpIterateRestoType &trial_it_resto = ip_data_resto_->trial_iterate();
         IpIterateType &trial_it_orig = ip_data_orig_->trial_iterate();
 
         if (resto_status != IpSolverReturnFlag::Success)
@@ -58,7 +68,7 @@ namespace fatrop
             // set the current iterate of the original ip data such that it can be returned to the
             curr_it_orig.set_primal_x(curr_it_resto.primal_x());
             curr_it_orig.set_primal_s(
-                curr_it_resto.primal_s().block(info.number_of_slack_variables, 0));
+                info.slack_s(curr_it_resto.primal_s()));
             // what to do with the duals?
             // Ipopt returns them but they dont really make sense for the original problem.
             return false;
@@ -72,8 +82,8 @@ namespace fatrop
             // compute delta s from curr_s of the original solver to curr_s of the resto solver,
             // thsi will be used later to compute delta z
             trial_it_orig.set_delta_primal_s(
-                curr_it_resto.primal_s().block(info.number_of_slack_variables, 0) -
-                curr_it_orig.primal_s().block(info.number_of_slack_variables, 0));
+                info.slack_s(curr_it_resto.primal_s()) -
+                info.slack_s(curr_it_orig.primal_s()));
             // now we compute delta z as if one step was taken.
             const VecRealView Sl = curr_it_orig.delta_lower();
             const VecRealView Su = curr_it_orig.delta_upper();

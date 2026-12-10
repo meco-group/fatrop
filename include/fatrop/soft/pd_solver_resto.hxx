@@ -15,7 +15,7 @@ namespace fatrop
 {
     template <typename Base>
     PdSolverResto<SoftType<Base>>::PdSolverResto(
-        const ProblemInfo<SoftType<Base>> &info,
+        const ProblemInfo<RestoType<SoftType<Base>>> &info,
         const std::shared_ptr<PdSolverOrig<SoftType<Base>>> &orig_solver)
         : LinearSolver<PdSolverResto<SoftType<Base>>, PdSystemResto<SoftType<Base>>>(
               LinearSystem<PdSystemResto<SoftType<Base>>>::m(info)),
@@ -33,7 +33,7 @@ namespace fatrop
     template <typename Base>
     void PdSolverResto<SoftType<Base>>::reduce(LinearSystem<PdSystemResto<SoftType<Base>>> &ls)
     {
-        const ProblemInfo<SoftType<Base>> &info = ls.info_;
+        const ProblemInfo<RestoType<SoftType<Base>>> &info = ls.info_;
         const Index n_pn = 2 * info.number_of_eq_constraints;
         internal::resto_reduce(info, ls.D_x_.block(n_pn, info.offset_slack_p),
                                ls.Sl_i_.block(n_pn, info.offset_p),
@@ -47,7 +47,7 @@ namespace fatrop
     void PdSolverResto<SoftType<Base>>::dereduce(LinearSystem<PdSystemResto<SoftType<Base>>> &ls,
                                                  VecRealView &x)
     {
-        const ProblemInfo<SoftType<Base>> &info = ls.info_;
+        const ProblemInfo<RestoType<SoftType<Base>>> &info = ls.info_;
         const Index n_eq = info.number_of_eq_constraints;
         const Index n_pn = 2 * n_eq;
         VecRealView pn = x.block(n_pn, info.pd_resto_offset_pn);

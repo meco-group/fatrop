@@ -5,6 +5,9 @@
 #ifndef __fatrop_soft_pd_system_resto_hxx__
 #define __fatrop_soft_pd_system_resto_hxx__
 
+#include "fatrop/resto/hessian.hpp"
+#include "fatrop/resto/jacobian.hpp"
+#include "fatrop/resto/problem_info.hpp"
 #include "fatrop/soft/pd_system_orig.hxx"
 #include "fatrop/soft/pd_system_resto.hpp"
 
@@ -12,8 +15,9 @@ namespace fatrop
 {
     template <typename Base>
     LinearSystem<PdSystemResto<SoftType<Base>>>::LinearSystem(
-        const ProblemInfo<SoftType<Base>> &info, Jacobian<SoftType<Base>> &jac,
-        Hessian<SoftType<Base>> &hess, const VecRealView &D_x, bool De_is_zero,
+        const ProblemInfo<RestoType<SoftType<Base>>> &info,
+        Jacobian<RestoType<SoftType<Base>>> &jac,
+        Hessian<RestoType<SoftType<Base>>> &hess, const VecRealView &D_x, bool De_is_zero,
         const VecRealView &D_e, const VecRealView &Sl_i, const VecRealView &Su_i,
         const VecRealView &Zl_i, const VecRealView &Zu_i, VecRealView &rhs_f_x,
         VecRealView &rhs_f_s, VecRealView &rhs_g, VecRealView &rhs_cl, VecRealView &rhs_cu)
@@ -24,7 +28,8 @@ namespace fatrop
     }
 
     template <typename Base>
-    Index LinearSystem<PdSystemResto<SoftType<Base>>>::m(const ProblemInfo<SoftType<Base>> &info)
+    Index LinearSystem<PdSystemResto<SoftType<Base>>>::m(
+        const ProblemInfo<RestoType<SoftType<Base>>> &info)
     {
         return info.pd_resto_offset_zu_pn + 2 * info.number_of_eq_constraints;
     }

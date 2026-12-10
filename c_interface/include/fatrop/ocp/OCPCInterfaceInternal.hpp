@@ -37,10 +37,6 @@ namespace fatrop
         Index get_bounds(const ProblemInfo<OcpType> &info, VecRealView &lower_bounds,
                          VecRealView &upper_bounds) override;
         Index get_initial_primal(const ProblemInfo<OcpType> &info, VecRealView &primal_x) override;
-        void get_primal_damping(const ProblemInfo<OcpType> &info, VecRealView &damping) override;
-        void apply_jacobian_s_transpose(const ProblemInfo<OcpType> &info,
-                                        const VecRealView &multipliers, const Scalar alpha,
-                                        const VecRealView &y, VecRealView &out) override;
 
     private:
         ProblemDims<OcpType> ocp_dims_;

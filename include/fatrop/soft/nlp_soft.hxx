@@ -76,6 +76,7 @@ namespace fatrop
                                        const VecRealView &primal_x, const VecRealView &primal_s,
                                        const VecRealView &lam, Hessian<SoftType<Base>> &hess)
     {
+        hess.Ht = Z_;
         return nlp_->eval_lag_hess(info.base, objective_scale, primal_x,
                                    primal_s.block(info.offset_soft_slack, 0), lam, hess);
     }
@@ -98,6 +99,7 @@ namespace fatrop
                                           Hessian<SoftType<Base>> &hess)
     {
         VecRealView grad_s_base = grad_s.block(info.offset_soft_slack, 0);
+        hess.Ht = Z_;
         Index ret = nlp_->eval_derivatives(info.base, objective_scale, primal_x,
                                            primal_s.block(info.offset_soft_slack, 0), lam,
                                            grad_x, grad_s_base, jac, hess);
@@ -161,32 +163,6 @@ namespace fatrop
     Index NlpSoft<Base>::get_initial_primal(const Info &info, VecRealView &primal_x)
     {
         return nlp_->get_initial_primal(info.base, primal_x);
-    }
-
-    template <typename Base>
-    void NlpSoft<Base>::get_primal_damping(const Info &info, VecRealView &damping)
-    {
-        VecRealView damping_base =
-            damping.block(info.number_of_tangent_variables + info.offset_soft_slack, 0);
-        nlp_->get_primal_damping(info.base, damping_base);
-        // the slack Hessian is diagonal and constant
-        damping.block(info.number_of_soft_slack_variables,
-                      info.offset_slack + info.offset_soft_slack) = Z_;
-    }
-
-    template <typename Base>
-    void NlpSoft<Base>::apply_jacobian_s_transpose(const Info &info,
-                                                   const VecRealView &multipliers,
-                                                   const Scalar alpha, const VecRealView &y,
-                                                   VecRealView &out)
-    {
-        const Index n_t = info.number_of_soft_slack_variables;
-        VecRealView out_base = out.block(info.offset_soft_slack, 0);
-        nlp_->apply_jacobian_s_transpose(info.base, multipliers, alpha,
-                                         y.block(info.offset_soft_slack, 0), out_base);
-        VecRealView out_t = out.block(n_t, info.offset_soft_slack);
-        out_t = alpha * y.block(n_t, info.offset_soft_slack);
-        info.soft_slack_gather(multipliers, 1.0, out_t);
     }
 
     template <typename Base>

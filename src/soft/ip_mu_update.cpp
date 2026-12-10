@@ -8,5 +8,7 @@
 using namespace fatrop;
 
 template class fatrop::IpMonotoneMuUpdate<OcpSoftType>;
+template class fatrop::IpMonotoneMuUpdate<RestoType<OcpSoftType>>;
 
 template class fatrop::IpMonotoneMuUpdate<DenseSoftType>;
+template class fatrop::IpMonotoneMuUpdate<RestoType<DenseSoftType>>;

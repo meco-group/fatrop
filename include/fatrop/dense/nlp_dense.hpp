@@ -53,10 +53,6 @@ namespace fatrop
         Index get_bounds(const DenseInfo &info, VecRealView &lower_bounds,
                          VecRealView &upper_bounds) override;
         Index get_initial_primal(const DenseInfo &info, VecRealView &primal_x) override;
-        void get_primal_damping(const DenseInfo &info, VecRealView &damping) override;
-        void apply_jacobian_s_transpose(const DenseInfo &info, const VecRealView &multipliers,
-                                        const Scalar alpha, const VecRealView &y,
-                                        VecRealView &out) override;
         void apply_retraction(const DenseInfo &info, const VecRealView &primal_x,
                               const VecRealView &delta_primal_x, const Scalar alpha,
                               VecRealView &primal_x_next) override;

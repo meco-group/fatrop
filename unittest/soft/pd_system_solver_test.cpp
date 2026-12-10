@@ -14,6 +14,10 @@
 #include "fatrop/soft/pd_solver_orig.hpp"
 #include "fatrop/soft/pd_solver_resto.hpp"
 #include "fatrop/soft/problem_info.hpp"
+#include "fatrop/resto/dims.hpp"
+#include "fatrop/resto/hessian.hpp"
+#include "fatrop/resto/jacobian.hpp"
+#include "fatrop/resto/problem_info.hpp"
 #include <gtest/gtest.h>
 #include <vector>
 
@@ -34,9 +38,11 @@ protected:
 
     ProblemDims<OcpSoftType> dims{ProblemDims<OcpType>(K, nu, nx, ng, ng_ineq), soft_rows,
                                   soft_upper};
-    ProblemInfo<OcpSoftType> info{dims};
-    Jacobian<OcpSoftType> jacobian{dims};
-    Hessian<OcpSoftType> hessian{dims};
+    // the restoration problem has the layout of the original one, plus p and n
+    ProblemDims<RestoType<OcpSoftType>> resto_dims{dims};
+    ProblemInfo<RestoType<OcpSoftType>> info{resto_dims};
+    Jacobian<RestoType<OcpSoftType>> jacobian{resto_dims};
+    Hessian<RestoType<OcpSoftType>> hessian{resto_dims};
     Index n_s = info.number_of_slack_variables_resto;
     VecRealAllocated sl{n_s}, su{n_s}, zl{n_s}, zu{n_s}, rhs_cl{n_s}, rhs_cu{n_s}, rhs_s{n_s};
     VecRealAllocated rhs_x{info.number_of_tangent_variables};
@@ -60,6 +66,8 @@ protected:
                 ::test::random_matrix(nux, ng_ineq[k]);
             hessian.RSQrqt[k].block(nux, nux, 0, 0) = ::test::random_spd_matrix(nux);
         }
+        for (Index i = 0; i < hessian.Ht.m(); ++i)
+            hessian.Ht(i) = 0.05 * (i + 1);
         for (Index i = 0; i < rhs_x.m(); ++i)
             rhs_x(i) = 1.0 * i;
         for (Index i = 0; i < D_x.m(); ++i)

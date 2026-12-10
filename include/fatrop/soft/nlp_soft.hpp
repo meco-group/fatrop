@@ -45,7 +45,7 @@ namespace fatrop
      * per softened bound is appended to the slack vector, and a softened row reads
      * g_i(x) - s_i + t_l - t_u = 0 with s_i in [L_i, U_i] and t_l, t_u >= 0. A slack is only
      * introduced for a bound that is finite when the adapter is constructed. The quadratic
-     * slack cost is passed as primal damping.
+     * slack cost is the Hessian Ht.
      *
      * Solve it with IpAlgBuilder<SoftType<Base>>. PdSolverOrig<SoftType<Base>> eliminates the
      * slacks and calls PdSolverOrig<Base>, so the cost of a step is that of the base problem.
@@ -81,10 +81,6 @@ namespace fatrop
         Index get_bounds(const Info &info, VecRealView &lower_bounds,
                          VecRealView &upper_bounds) override;
         Index get_initial_primal(const Info &info, VecRealView &primal_x) override;
-        void get_primal_damping(const Info &info, VecRealView &damping) override;
-        void apply_jacobian_s_transpose(const Info &info, const VecRealView &multipliers,
-                                        const Scalar alpha, const VecRealView &y,
-                                        VecRealView &out) override;
         void apply_retraction(const Info &info, const VecRealView &primal_x,
                               const VecRealView &delta_primal_x, const Scalar alpha,
                               VecRealView &primal_x_next) override;

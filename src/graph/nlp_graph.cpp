@@ -56,7 +56,11 @@ Index NlpGraph::eval_lag_hess(const GraphInfo & /*info*/, const Scalar objective
 {
     hess.set_zero();
     GraphHessianView H(hess.H, diag_ids_.data(), off_ids_.data(), hess.grad.data());
-    return graph_->eval_hessian(&objective_scale, primal_x.data(), lam.data(), H);
+    Index ret = graph_->eval_hessian(&objective_scale, primal_x.data(), lam.data(), H);
+    // Levenberg-Marquardt damping on x and s
+    hess.Hx = lm_lambda_;
+    hess.Hs = lm_lambda_;
+    return ret;
 }
 
 Index NlpGraph::eval_constr_jac(const GraphInfo &info, const VecRealView &primal_x,
@@ -80,9 +84,9 @@ Index NlpGraph::eval_constraint_violation(const GraphInfo &info, const VecRealVi
             return status;
     }
     // Subtract slacks so the slack-equality block is g_ineq(x) - s.
-    res.block(info.number_of_g_eq_slack, info.offset_g_eq_slack) =
-        res.block(info.number_of_g_eq_slack, info.offset_g_eq_slack) -
-        primal_s.block(info.number_of_g_eq_slack, 0);
+    info.g_eq_slack(res) =
+        info.g_eq_slack(res) -
+        info.slack_s(primal_s);
     return 0;
 }
 
@@ -114,21 +118,6 @@ Index NlpGraph::get_bounds(const GraphInfo &info, VecRealView &lower_bounds,
 Index NlpGraph::get_initial_primal(const GraphInfo & /*info*/, VecRealView &primal_x)
 {
     return graph_->get_initial(primal_x.data());
-}
-
-void NlpGraph::get_primal_damping(const GraphInfo & /*info*/, VecRealView &damping)
-{
-    damping = lm_lambda_;
-}
-
-void NlpGraph::apply_jacobian_s_transpose(const GraphInfo &info, const VecRealView &multipliers,
-                                          const Scalar alpha, const VecRealView &y,
-                                          VecRealView &out)
-{
-    out = alpha * y;
-    out.block(info.number_of_slack_variables, 0) =
-        out.block(info.number_of_slack_variables, 0) -
-        multipliers.block(info.number_of_slack_variables, info.offset_g_eq_slack);
 }
 
 void NlpGraph::apply_retraction(const GraphInfo & /*info*/, const VecRealView &primal_x,

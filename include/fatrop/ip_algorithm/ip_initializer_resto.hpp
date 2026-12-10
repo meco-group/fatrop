@@ -8,18 +8,19 @@
 #include "fatrop/context/context.hpp"
 #include "fatrop/ip_algorithm/fwd.hpp"
 #include "fatrop/ip_algorithm/ip_initializer.hpp"
+#include "fatrop/resto/type.hpp"
 #include <memory>
 namespace fatrop
 {
     template <typename ProblemType> class IpInitializerResto : public IpInitializerBase
     {
-        typedef IpData<ProblemType> IpDataType;
-        typedef std::shared_ptr<IpDataType> IpDataSp;
+        typedef std::shared_ptr<IpData<ProblemType>> IpDataSp;
+        typedef std::shared_ptr<IpData<RestoType<ProblemType>>> IpDataRestoSp;
         typedef IpIterate<ProblemType> IpIterateType;
-        typedef ProblemInfo<ProblemType> InfoType;
+        typedef IpIterate<RestoType<ProblemType>> IpIterateRestoType;
 
     public:
-        IpInitializerResto(const IpDataSp &data_orig, const IpDataSp &data_resto)
+        IpInitializerResto(const IpDataSp &data_orig, const IpDataRestoSp &data_resto)
             : data_orig_(data_orig), data_resto_(data_resto)
         {
         }
@@ -31,7 +32,7 @@ namespace fatrop
 
     private:
         IpDataSp data_orig_;
-        IpDataSp data_resto_;
+        IpDataRestoSp data_resto_;
         Scalar rho_ = 1000.;
     };
 
