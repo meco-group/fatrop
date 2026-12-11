@@ -46,10 +46,8 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Getting Started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#different-interfaces">Different Interfaces</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#low-level-interface">1. Low-level Interface</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#casadi-interface">2. CasADi Interface</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#next-steps">Next Steps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#low-level-interface">Low-level Interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#casadi-interface">CasADi Interface</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="fatrop_casadi_cookbook.html">Fatrop CasADi Cookbook</a></li>
@@ -81,37 +79,35 @@
              
   <section id="getting-started">
 <h1>Getting Started<a class="headerlink" href="#getting-started" title="Link to this heading"></a></h1>
-<p>This guide will help you get started with Fatrop, a fast trajectory optimization package.</p>
-<section id="different-interfaces">
-<h2>Different Interfaces<a class="headerlink" href="#different-interfaces" title="Link to this heading"></a></h2>
-<p>Fatrop offers two main interfaces:</p>
-</section>
+<p>Fatrop can be used through a low-level C++ interface or through CasADi.
+Examples of both are in the <a class="reference external" href="https://github.com/meco-group/fatrop/tree/main/examples">examples</a> directory.</p>
 <section id="low-level-interface">
-<h2>1. Low-level Interface<a class="headerlink" href="#low-level-interface" title="Link to this heading"></a></h2>
-<p>The low-level interface is suitable for:</p>
+<h2>Low-level Interface<a class="headerlink" href="#low-level-interface" title="Link to this heading"></a></h2>
+<p>The low-level interface is for power users who want:</p>
 <ul class="simple">
-<li><p>Power users who want to implement low-overhead function evaluation</p></li>
-<li><p>Users who want to interface their own framework</p></li>
+<li><p>minimal overhead and maximal performance</p></li>
+<li><p>full flexibility over function evaluations, derivatives and problem structure</p></li>
+<li><p>to interface Fatrop from another framework</p></li>
 </ul>
-<p>For examples, refer to the C++ examples in the <a class="reference external" href="https://github.com/meco-group/fatrop/tree/main/examples">examples</a> directory.</p>
+<p>Coding agents handle the low-level interface well.</p>
+<p>It comes in two levels:</p>
+<ul class="simple">
+<li><p><strong>Problem level</strong>: implement <code class="docutils literal notranslate"><span class="pre">OcpAbstract</span></code> (<a class="reference external" href="https://github.com/meco-group/fatrop/blob/main/include/fatrop/ocp/ocp_abstract.hpp">ocp_abstract.hpp</a>) with the stage-wise dynamics, constraints and cost. Fatrop assembles the NLP.
+See <a class="reference external" href="https://github.com/meco-group/fatrop/blob/main/examples/ocp/ocp_impl_example.cpp">ocp_impl_example.cpp</a>, or <a class="reference external" href="https://github.com/meco-group/fatrop/blob/main/examples/ocp/ocp_impl_example_static.cpp">ocp_impl_example_static.cpp</a> for static polymorphism.</p></li>
+<li><p><strong>NLP level</strong>: implement <code class="docutils literal notranslate"><span class="pre">Nlp&lt;OcpType&gt;</span></code> directly and fill the structured Jacobian and Hessian yourself, as <code class="docutils literal notranslate"><span class="pre">NlpOcp</span></code> (<a class="reference external" href="https://github.com/meco-group/fatrop/blob/main/include/fatrop/ocp/nlp_ocp.hpp">nlp_ocp.hpp</a>) does.</p></li>
+</ul>
+<p>Graph and dense problems are only available through the low-level interface.
+See the <a class="reference external" href="https://github.com/meco-group/fatrop/tree/main/examples/graph">graph</a> and <a class="reference external" href="https://github.com/meco-group/fatrop/tree/main/examples/dense">dense</a> examples.</p>
 </section>
 <section id="casadi-interface">
-<h2>2. CasADi Interface<a class="headerlink" href="#casadi-interface" title="Link to this heading"></a></h2>
-<p>The CasADi interface is recommended for most users, offering:</p>
+<h2>CasADi Interface<a class="headerlink" href="#casadi-interface" title="Link to this heading"></a></h2>
+<p>The CasADi interface offers:</p>
 <ul class="simple">
-<li><p>Easy-to-use symbolic manipulation</p></li>
-<li><p>State-of-the-art automatic differentiation</p></li>
-<li><p>Access to different solvers beyond fatrop</p></li>
+<li><p>easy-to-use symbolic modelling</p></li>
+<li><p>state-of-the-art automatic differentiation</p></li>
+<li><p>access to other solvers than Fatrop</p></li>
 </ul>
-<p>This interface is recommended for most users.
-Refer to the examples and cookbook for usage.</p>
-</section>
-<section id="next-steps">
-<h2>Next Steps<a class="headerlink" href="#next-steps" title="Link to this heading"></a></h2>
-<ul class="simple">
-<li><p>Explore the <a class="reference external" href="https://github.com/meco-group/fatrop/tree/main/examples">examples</a> directory for more detailed examples</p></li>
-<li><p>Read the <a class="reference internal" href="fatrop_casadi_cookbook.html"><span class="doc">fatrop CasADi cookbook</span></a></p></li>
-</ul>
+<p>See the <a class="reference internal" href="fatrop_casadi_cookbook.html"><span class="doc">Fatrop CasADi cookbook</span></a>.</p>
 </section>
 </section>
 

@@ -46,20 +46,18 @@
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting Started</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Fatrop CasADi Cookbook</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#problem-setup-and-dynamics">1. Problem Setup and Dynamics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#dynamics">1. Dynamics</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#constraints-and-objective">2. Constraints and Objective</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#problem-dimensions-and-opti-setup">3. Problem Dimensions and Opti Setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#constraints-objective-and-initial-guess">4. Constraints, Objective, and Initial Guess</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#solving-with-ipopt">5. Solving with Ipopt</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#solving-with-fatrop">5. Solving with Fatrop</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#results-and-visualization">6. Results and Visualization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#advanced-usage-and-performance-considerations">Advanced Usage and Performance Considerations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#variables">3. Variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#constraints-objective-and-initial-guess">4. Constraints, Objective and Initial Guess</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#solve">5. Solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#performance">Performance</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#expanding-functions">Expanding Functions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#just-in-time-jit-compilation-of-functions">Just-in Time (JIT) Compilation of Functions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#jit-compilation">JIT Compilation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#code-generation">Code Generation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#further-references">Further References</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="#further-references">Further References</a></li>
 </ul>
 </li>
 </ul>
@@ -90,99 +88,68 @@
              
   <section id="fatrop-casadi-cookbook">
 <h1>Fatrop CasADi Cookbook<a class="headerlink" href="#fatrop-casadi-cookbook" title="Link to this heading"></a></h1>
-<p>Fatrop is interfaced with CasADi’s Opti framework, which provides a user-friendly way to define and solve optimization problems.
-We’ll walk through the process of setting up and solving a quadcopter trajectory optimization problem, focusing on key aspects and best practices.
-This document is based on the example provided in the Fatrop repository, specifically <a class="reference external" href="https://github.com/meco-group/fatrop/blob/main/examples/ocp_quadrotor_example.py">examples/ocp_quadrotor_example.py</a>.
-It is not a complete copy of the example, but rather a guide to the key steps involved in using Fatrop with CasADi.</p>
-<section id="problem-setup-and-dynamics">
-<h2>1. Problem Setup and Dynamics<a class="headerlink" href="#problem-setup-and-dynamics" title="Link to this heading"></a></h2>
-<p>First, we import the necessary libraries, define the physical parameters, and set up the dynamics of our quadcopter:</p>
+<p>Fatrop is interfaced with CasADi’s Opti framework.
+This page walks through the key steps of a quadrotor trajectory optimization problem.
+The complete code is in <a class="reference external" href="https://github.com/meco-group/fatrop/blob/main/examples/casadi/quadrotor_example.py">examples/casadi/quadrotor_example.py</a>.</p>
+<section id="dynamics">
+<h2>1. Dynamics<a class="headerlink" href="#dynamics" title="Link to this heading"></a></h2>
+<p>Define the states, controls and continuous dynamics, and discretize them:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">casadi</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ca</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-<span class="c1"># Physical parameters</span>
-<span class="n">m</span> <span class="o">=</span> <span class="mf">1.0</span>
-<span class="n">g</span> <span class="o">=</span> <span class="mf">9.81</span>
-<span class="n">l</span> <span class="o">=</span> <span class="mf">0.25</span>
-<span class="n">kF</span> <span class="o">=</span> <span class="mf">1e-5</span>
-<span class="n">kM</span> <span class="o">=</span> <span class="mf">1e-6</span>
-<span class="n">Ix</span><span class="p">,</span> <span class="n">Iy</span><span class="p">,</span> <span class="n">Iz</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.02</span>  <span class="c1"># Diagonal inertia terms</span>
+<span class="c1"># Rotor and orientation limits</span>
+<span class="n">omega_min</span><span class="p">,</span> <span class="n">omega_max</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">600.0</span>
+<span class="n">phi_min</span><span class="p">,</span> <span class="n">phi_max</span> <span class="o">=</span> <span class="o">-</span><span class="n">ca</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">,</span> <span class="n">ca</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span>
+<span class="n">theta_min</span><span class="p">,</span> <span class="n">theta_max</span> <span class="o">=</span> <span class="o">-</span><span class="n">ca</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">,</span> <span class="n">ca</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span>
 
-<span class="c1"># rotor limits</span>
-<span class="n">omega_min</span> <span class="o">=</span> <span class="mf">0.0</span>
-<span class="n">omega_max</span> <span class="o">=</span> <span class="mf">600.0</span>
-<span class="c1"># orientation limits</span>
-<span class="n">phi_min</span> <span class="o">=</span> <span class="o">-</span><span class="n">ca</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span>
-<span class="n">phi_max</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span>
-<span class="n">theta_min</span> <span class="o">=</span> <span class="o">-</span><span class="n">ca</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span>
-<span class="n">theta_max</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span>
-
-<span class="c1"># State variables</span>
+<span class="c1"># States</span>
 <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'x'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'y'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'z'</span><span class="p">)</span>
 <span class="n">vx</span><span class="p">,</span> <span class="n">vy</span><span class="p">,</span> <span class="n">vz</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'vx'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'vy'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'vz'</span><span class="p">)</span>
 <span class="n">phi</span><span class="p">,</span> <span class="n">theta</span><span class="p">,</span> <span class="n">psi</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'phi'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'theta'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'psi'</span><span class="p">)</span>
 <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">r</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'p'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'q'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'r'</span><span class="p">)</span>
-
 <span class="n">state</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">vertcat</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">vx</span><span class="p">,</span> <span class="n">vy</span><span class="p">,</span> <span class="n">vz</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">theta</span><span class="p">,</span> <span class="n">psi</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
 
-<span class="c1"># Control inputs</span>
-<span class="n">w1</span><span class="p">,</span> <span class="n">w2</span><span class="p">,</span> <span class="n">w3</span><span class="p">,</span> <span class="n">w4</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'w1'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'w2'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'w3'</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'w4'</span><span class="p">)</span>
-<span class="n">omega</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">vertcat</span><span class="p">(</span><span class="n">w1</span><span class="p">,</span> <span class="n">w2</span><span class="p">,</span> <span class="n">w3</span><span class="p">,</span> <span class="n">w4</span><span class="p">)</span>
+<span class="c1"># Controls: rotor speeds</span>
+<span class="n">omega</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">MX</span><span class="o">.</span><span class="n">sym</span><span class="p">(</span><span class="s1">'omega'</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
 
-<span class="c1"># Define dynamics (state derivatives)</span>
-<span class="n">state_dot</span> <span class="o">=</span> <span class="o">...</span>  <span class="c1"># (full dynamics code here)</span>
-
-<span class="c1"># Create CasADi function for dynamics</span>
+<span class="n">state_dot</span> <span class="o">=</span> <span class="o">...</span>  <span class="c1"># see the full example</span>
 <span class="n">f_dyn</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="s1">'f'</span><span class="p">,</span> <span class="p">[</span><span class="n">state</span><span class="p">,</span> <span class="n">omega</span><span class="p">],</span> <span class="p">[</span><span class="n">state_dot</span><span class="p">])</span><span class="o">.</span><span class="n">expand</span><span class="p">()</span>
 
-<span class="c1"># Create CasADi function for integrator (explicit Euler)</span>
+<span class="n">K</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span> <span class="mf">5.0</span>  <span class="c1"># number of time steps, horizon length</span>
 <span class="n">f_intg</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="s1">'f_dyn_discr'</span><span class="p">,</span> <span class="p">[</span><span class="n">state</span><span class="p">,</span> <span class="n">omega</span><span class="p">],</span> <span class="p">[</span><span class="n">state</span> <span class="o">+</span> <span class="n">T</span><span class="o">/</span><span class="n">K</span><span class="o">*</span><span class="n">f_dyn</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">omega</span><span class="p">)])</span><span class="o">.</span><span class="n">expand</span><span class="p">()</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The integrator function will be re-used at every time step.
-For functions which are used multiple times, it is generally beneficial to put them
-in a CasADi function to avoid duplication of expressions.
-We use the expanded version of the dynamics function for efficiency.
-Refer to the CasADi documentation for more details.</p>
+<p>Wrap expressions that are reused at every time step in a CasADi function,
+so they are not duplicated in the problem expression graph.</p>
 </div>
 </section>
 <section id="constraints-and-objective">
 <h2>2. Constraints and Objective<a class="headerlink" href="#constraints-and-objective" title="Link to this heading"></a></h2>
-<p>Define constraints and the objective function:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Control and state constraints</span>
-<span class="n">omega_min</span><span class="p">,</span> <span class="n">omega_max</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1000.0</span>
-<span class="n">phi_min</span><span class="p">,</span> <span class="n">phi_max</span> <span class="o">=</span> <span class="o">-</span><span class="n">ca</span><span class="o">.</span><span class="n">pi</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="n">ca</span><span class="o">.</span><span class="n">pi</span><span class="o">/</span><span class="mi">3</span>
-<span class="n">theta_min</span><span class="p">,</span> <span class="n">theta_max</span> <span class="o">=</span> <span class="o">-</span><span class="n">ca</span><span class="o">.</span><span class="n">pi</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="n">ca</span><span class="o">.</span><span class="n">pi</span><span class="o">/</span><span class="mi">3</span>
-
-<span class="c1"># Initial and final states</span>
-<span class="n">x0</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">DM</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
-<span class="n">xf</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">DM</span><span class="p">([</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Initial and final states</span>
+<span class="n">x0</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">DM</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">xf</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">DM</span><span class="p">([</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
 
 <span class="c1"># Path constraints</span>
 <span class="n">f_control</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="s1">'f_control'</span><span class="p">,</span> <span class="p">[</span><span class="n">state</span><span class="p">,</span> <span class="n">omega</span><span class="p">],</span> <span class="p">[</span><span class="n">ca</span><span class="o">.</span><span class="n">vertcat</span><span class="p">(</span><span class="n">omega</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">theta</span><span class="p">)])</span><span class="o">.</span><span class="n">expand</span><span class="p">()</span>
 <span class="n">lb_control</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">vertcat</span><span class="p">(</span><span class="n">omega_min</span><span class="o">*</span><span class="n">ca</span><span class="o">.</span><span class="n">DM</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span> <span class="n">phi_min</span><span class="p">,</span> <span class="n">theta_min</span><span class="p">)</span>
 <span class="n">ub_control</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">vertcat</span><span class="p">(</span><span class="n">omega_max</span><span class="o">*</span><span class="n">ca</span><span class="o">.</span><span class="n">DM</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span> <span class="n">phi_max</span><span class="p">,</span> <span class="n">theta_max</span><span class="p">)</span>
 
-<span class="c1"># Objective function</span>
+<span class="c1"># Stage cost</span>
 <span class="n">f_cost</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="s1">'f_cost'</span><span class="p">,</span> <span class="p">[</span><span class="n">omega</span><span class="p">],</span> <span class="p">[</span><span class="n">ca</span><span class="o">.</span><span class="n">sumsqr</span><span class="p">(</span><span class="n">omega</span><span class="o">/</span><span class="n">omega_max</span><span class="p">)])</span><span class="o">.</span><span class="n">expand</span><span class="p">()</span>
 </pre></div>
 </div>
 </section>
-<section id="problem-dimensions-and-opti-setup">
-<h2>3. Problem Dimensions and Opti Setup<a class="headerlink" href="#problem-dimensions-and-opti-setup" title="Link to this heading"></a></h2>
-<p>Maintain a list of problem dimensions and set up the optimization problem.
-For the CasADi’s fatrop interface, it is important to define the optimization variables in a specific order:
-x0, u0, x1, u1, …, xK-1, uK-1.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">K</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span> <span class="mf">5.0</span>  <span class="c1"># Number of control intervals, Total time</span>
-<span class="n">nx</span> <span class="o">=</span> <span class="p">[</span><span class="mi">12</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="p">)]</span> <span class="c1"># number of state variables at each time step</span>
-<span class="n">nu</span> <span class="o">=</span> <span class="p">[</span><span class="mi">4</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="o">-</span><span class="mi">1</span><span class="p">)]</span> <span class="o">+</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="c1"># number of control inputs at each time step</span>
-<span class="n">ng</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># number of path constraints, rill we populated when setting up constraints</span>
+<section id="variables">
+<h2>3. Variables<a class="headerlink" href="#variables" title="Link to this heading"></a></h2>
+<p>Fatrop needs the problem structure.
+Define the variables in the order <code class="docutils literal notranslate"><span class="pre">x0,</span> <span class="pre">u0,</span> <span class="pre">x1,</span> <span class="pre">u1,</span> <span class="pre">...,</span> <span class="pre">x[K-1],</span> <span class="pre">u[K-1]</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">nx</span> <span class="o">=</span> <span class="p">[</span><span class="mi">12</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="p">)]</span>          <span class="c1"># states per time step</span>
+<span class="n">nu</span> <span class="o">=</span> <span class="p">[</span><span class="mi">4</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="o">-</span><span class="mi">1</span><span class="p">)]</span> <span class="o">+</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span>   <span class="c1"># controls per time step, none at the last one</span>
 
 <span class="n">opti</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">Opti</span><span class="p">()</span>
-<span class="n">x</span> <span class="o">=</span> <span class="p">[]</span>
-<span class="n">u</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">x</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
 <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="p">):</span>
     <span class="n">x</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">opti</span><span class="o">.</span><span class="n">variable</span><span class="p">(</span><span class="n">nx</span><span class="p">[</span><span class="n">k</span><span class="p">]))</span>
     <span class="n">u</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">opti</span><span class="o">.</span><span class="n">variable</span><span class="p">(</span><span class="n">nu</span><span class="p">[</span><span class="n">k</span><span class="p">]))</span>
@@ -190,134 +157,80 @@ x0, u0, x1, u1, …, xK-1, uK-1.</p>
 </div>
 </section>
 <section id="constraints-objective-and-initial-guess">
-<h2>4. Constraints, Objective, and Initial Guess<a class="headerlink" href="#constraints-objective-and-initial-guess" title="Link to this heading"></a></h2>
-<p>Set up constraints, objective, and provide an initial guess.
-The constraints should be defined in the following order:
-discrete_dynamics_0, path_constraints_0, …, discrete_dynamics_K-2, path_constraints_K-2, path_constraints_K-1</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ng</span> <span class="o">=</span> <span class="p">[]</span>
+<h2>4. Constraints, Objective and Initial Guess<a class="headerlink" href="#constraints-objective-and-initial-guess" title="Link to this heading"></a></h2>
+<p>Add the constraints in the order
+<code class="docutils literal notranslate"><span class="pre">dynamics_0,</span> <span class="pre">path_0,</span> <span class="pre">dynamics_1,</span> <span class="pre">path_1,</span> <span class="pre">...,</span> <span class="pre">dynamics_(K-2),</span> <span class="pre">path_(K-2),</span> <span class="pre">path_(K-1)</span></code>.
+<code class="docutils literal notranslate"><span class="pre">discrete_dynamics</span></code>, <code class="docutils literal notranslate"><span class="pre">path_constraints</span></code>, <code class="docutils literal notranslate"><span class="pre">cost</span></code> and <code class="docutils literal notranslate"><span class="pre">initial_guess</span></code> are small helpers from the full example.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ng</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># path constraints per time step</span>
 <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="p">):</span>
     <span class="k">if</span> <span class="n">k</span> <span class="o">&lt;</span> <span class="n">K</span><span class="o">-</span><span class="mi">1</span><span class="p">:</span>
         <span class="n">opti</span><span class="o">.</span><span class="n">subject_to</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">k</span><span class="o">+</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">discrete_dynamics</span><span class="p">(</span><span class="n">u</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">k</span><span class="p">))</span>
-    <span class="n">path_constr</span> <span class="o">=</span> <span class="n">path_constraints</span><span class="p">(</span><span class="n">u</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">k</span><span class="p">)</span>
     <span class="n">ng</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">constr</span> <span class="ow">in</span> <span class="n">path_constr</span><span class="p">:</span>
-        <span class="n">ng</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">constr</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">nnz</span><span class="p">()</span>
-        <span class="n">opti</span><span class="o">.</span><span class="n">subject_to</span><span class="p">((</span><span class="n">constr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">constr</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">&lt;=</span> <span class="n">constr</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+    <span class="k">for</span> <span class="n">lb</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">ub</span> <span class="ow">in</span> <span class="n">path_constraints</span><span class="p">(</span><span class="n">u</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">k</span><span class="p">):</span>
+        <span class="n">ng</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">g</span><span class="o">.</span><span class="n">nnz</span><span class="p">()</span>
+        <span class="n">opti</span><span class="o">.</span><span class="n">subject_to</span><span class="p">((</span><span class="n">lb</span> <span class="o">&lt;=</span> <span class="n">g</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">ub</span><span class="p">)</span>
 
-<span class="c1"># Objective</span>
-<span class="n">J</span> <span class="o">=</span> <span class="mi">0</span>
-<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="p">):</span>
-    <span class="n">J</span> <span class="o">+=</span> <span class="n">cost</span><span class="p">(</span><span class="n">u</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">k</span><span class="p">)</span>
-<span class="n">opti</span><span class="o">.</span><span class="n">minimize</span><span class="p">(</span><span class="n">J</span><span class="p">)</span>
+<span class="n">opti</span><span class="o">.</span><span class="n">minimize</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">cost</span><span class="p">(</span><span class="n">u</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="p">)))</span>
 
-<span class="c1"># Initial guess</span>
 <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="p">):</span>
     <span class="n">u_init</span><span class="p">,</span> <span class="n">x_init</span> <span class="o">=</span> <span class="n">initial_guess</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
     <span class="n">opti</span><span class="o">.</span><span class="n">set_initial</span><span class="p">(</span><span class="n">u</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">u_init</span><span class="p">)</span>
     <span class="n">opti</span><span class="o">.</span><span class="n">set_initial</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">x_init</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>The <cite>ng</cite> list keeps track of the number of path constraints at each time step, which is important for the manual structure detection when using Fatrop.</p>
 </section>
-<section id="solving-with-ipopt">
-<h2>5. Solving with Ipopt<a class="headerlink" href="#solving-with-ipopt" title="Link to this heading"></a></h2>
-<p>Solve the problem using both Ipopt (reference solve):</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Solve with Ipopt</span>
-<span class="n">opti</span><span class="o">.</span><span class="n">solver</span><span class="p">(</span><span class="s1">'ipopt'</span><span class="p">,</span> <span class="p">{})</span>
-<span class="n">sol_ipopt</span> <span class="o">=</span> <span class="n">opti</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
-</pre></div>
-</div>
-</section>
-<section id="solving-with-fatrop">
-<h2>5. Solving with Fatrop<a class="headerlink" href="#solving-with-fatrop" title="Link to this heading"></a></h2>
-<p>Solve the problem using both Ipopt and Fatrop:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Solve with Fatrop</span>
-<span class="n">opti</span><span class="o">.</span><span class="n">solver</span><span class="p">(</span><span class="s1">'fatrop'</span><span class="p">,</span> <span class="p">{</span>
+<section id="solve">
+<h2>5. Solve<a class="headerlink" href="#solve" title="Link to this heading"></a></h2>
+<p>Pass the structure to Fatrop with manual structure detection:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">opti</span><span class="o">.</span><span class="n">solver</span><span class="p">(</span><span class="s1">'fatrop'</span><span class="p">,</span> <span class="p">{</span>
     <span class="s1">'structure_detection'</span><span class="p">:</span> <span class="s1">'manual'</span><span class="p">,</span>
     <span class="s1">'nx'</span><span class="p">:</span> <span class="n">nx</span><span class="p">,</span> <span class="s1">'nu'</span><span class="p">:</span> <span class="n">nu</span><span class="p">,</span> <span class="s1">'ng'</span><span class="p">:</span> <span class="n">ng</span><span class="p">,</span> <span class="s1">'N'</span><span class="p">:</span> <span class="n">K</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span>
-    <span class="s2">"expand"</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
-<span class="n">sol_fatrop</span> <span class="o">=</span> <span class="n">opti</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
-</pre></div>
-</div>
-</section>
-<section id="results-and-visualization">
-<h2>6. Results and Visualization<a class="headerlink" href="#results-and-visualization" title="Link to this heading"></a></h2>
-<p>Retrieve and visualize the results:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">X_sol</span> <span class="o">=</span> <span class="n">sol_fatrop</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">ca</span><span class="o">.</span><span class="n">horzcat</span><span class="p">(</span><span class="o">*</span><span class="n">x</span><span class="p">))</span>
+    <span class="s1">'expand'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
+<span class="n">sol</span> <span class="o">=</span> <span class="n">opti</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
 
-<span class="c1"># Visualization code</span>
-<span class="c1"># ... (3D trajectory plotting)</span>
+<span class="n">X_sol</span> <span class="o">=</span> <span class="n">sol</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">ca</span><span class="o">.</span><span class="n">horzcat</span><span class="p">(</span><span class="o">*</span><span class="n">x</span><span class="p">))</span>
 </pre></div>
 </div>
-<p>For the complete visualization code, please refer to the full example in <a class="reference external" href="https://github.com/meco-group/fatrop/blob/main/examples/ocp_quadrotor_example.py">examples/ocp_quadrotor_example.py</a>.</p>
+<p>The same problem can be solved with Ipopt for reference with <code class="docutils literal notranslate"><span class="pre">opti.solver('ipopt')</span></code>.</p>
 </section>
-<section id="advanced-usage-and-performance-considerations">
-<h2>Advanced Usage and Performance Considerations<a class="headerlink" href="#advanced-usage-and-performance-considerations" title="Link to this heading"></a></h2>
+<section id="performance">
+<h2>Performance<a class="headerlink" href="#performance" title="Link to this heading"></a></h2>
 <section id="expanding-functions">
 <h3>Expanding Functions<a class="headerlink" href="#expanding-functions" title="Link to this heading"></a></h3>
-<p>To potentially speed up function evaluation, we’ve used expanded functions throughout this example:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">f_dyn</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="s1">'f'</span><span class="p">,</span> <span class="p">[</span><span class="n">state</span><span class="p">,</span> <span class="n">omega</span><span class="p">],</span> <span class="p">[</span><span class="n">state_dot</span><span class="p">])</span><span class="o">.</span><span class="n">expand</span><span class="p">()</span>
-<span class="n">f_cost</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="s1">'f_cost'</span><span class="p">,</span> <span class="p">[</span><span class="n">omega</span><span class="p">],</span> <span class="p">[</span><span class="n">ca</span><span class="o">.</span><span class="n">sum1</span><span class="p">((</span><span class="n">omega</span><span class="o">/</span><span class="n">omega_max</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)])</span><span class="o">.</span><span class="n">expand</span><span class="p">()</span>
-<span class="n">f_control</span> <span class="o">=</span> <span class="n">ca</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="s1">'f_control'</span><span class="p">,</span> <span class="p">[</span><span class="n">state</span><span class="p">,</span> <span class="n">omega</span><span class="p">],</span> <span class="p">[</span><span class="n">ca</span><span class="o">.</span><span class="n">vertcat</span><span class="p">(</span><span class="n">omega</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">theta</span><span class="p">)])</span><span class="o">.</span><span class="n">expand</span><span class="p">()</span>
-</pre></div>
-</div>
-<p>Performance might also improve by expanding the full functions, used by fatrop internally.
-This can be done by setting the <cite>expand</cite> option to <cite>True</cite> when creating the function.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Solve with Fatrop</span>
-<span class="n">opti</span><span class="o">.</span><span class="n">solver</span><span class="p">(</span><span class="s1">'fatrop'</span><span class="p">,</span> <span class="p">{</span>
+<p><code class="docutils literal notranslate"><span class="pre">'expand':</span> <span class="pre">True</span></code> expands the functions Fatrop evaluates into scalar (SX) expressions.
+This usually speeds up evaluation, but can create large expressions with duplicated code
+and long compile times with JIT or code generation.</p>
+</section>
+<section id="jit-compilation">
+<h3>JIT Compilation<a class="headerlink" href="#jit-compilation" title="Link to this heading"></a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">opti</span><span class="o">.</span><span class="n">solver</span><span class="p">(</span><span class="s1">'fatrop'</span><span class="p">,</span> <span class="p">{</span>
     <span class="s1">'structure_detection'</span><span class="p">:</span> <span class="s1">'manual'</span><span class="p">,</span>
     <span class="s1">'nx'</span><span class="p">:</span> <span class="n">nx</span><span class="p">,</span> <span class="s1">'nu'</span><span class="p">:</span> <span class="n">nu</span><span class="p">,</span> <span class="s1">'ng'</span><span class="p">:</span> <span class="n">ng</span><span class="p">,</span> <span class="s1">'N'</span><span class="p">:</span> <span class="n">K</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span>
-    <span class="s2">"expand"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
-<span class="n">sol_fatrop</span> <span class="o">=</span> <span class="n">opti</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
-</pre></div>
-</div>
-<p>This can speed up the function evaluation, sometimes at the cost of having larger expressions with duplicated code.
-These large expressions can result in long compilation times when using code generation / JIT compilation.</p>
-</section>
-<section id="just-in-time-jit-compilation-of-functions">
-<h3>Just-in Time (JIT) Compilation of Functions<a class="headerlink" href="#just-in-time-jit-compilation-of-functions" title="Link to this heading"></a></h3>
-<p>CasADi supports Just-in-Time (JIT) compilation, which can significantly speed up the evaluation of functions.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">opti</span><span class="o">.</span><span class="n">solver</span><span class="p">(</span><span class="s1">'fatrop'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'structure_detection'</span><span class="p">:</span><span class="s1">'manual'</span><span class="p">,</span> <span class="s1">'nx'</span><span class="p">:</span> <span class="n">nx</span><span class="p">,</span> <span class="s1">'nu'</span><span class="p">:</span><span class="n">nu</span><span class="p">,</span> <span class="s1">'ng'</span><span class="p">:</span><span class="n">ng</span><span class="p">,</span> <span class="s1">'N'</span><span class="p">:</span><span class="n">K</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s2">"expand"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"jit"</span><span class="p">:</span><span class="kc">True</span><span class="p">,</span> <span class="s2">"jit_options"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"flags"</span><span class="p">:</span> <span class="s2">"-O3"</span><span class="p">,</span> <span class="s2">"verbose"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}})</span>
-<span class="n">res</span> <span class="o">=</span> <span class="n">opti</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+    <span class="s1">'expand'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="s1">'jit'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'jit_options'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'flags'</span><span class="p">:</span> <span class="s1">'-O3'</span><span class="p">}})</span>
 </pre></div>
 </div>
 </section>
 <section id="code-generation">
 <h3>Code Generation<a class="headerlink" href="#code-generation" title="Link to this heading"></a></h3>
-<p>Code generation is a powerful technique to improve the performance of your optimization problem.
-CasADi provides tools to generate C code for any CasADi function.
-This means that we can put the full solver in a CasADi function and generate C code for it.</p>
-<ol class="arabic">
-<li><p>Generate C code for the optimization problem:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Generate C code</span>
-<span class="n">opti</span><span class="o">.</span><span class="n">to_function</span><span class="p">(</span><span class="s1">'f_quadrotor'</span><span class="p">,</span> <span class="p">[</span><span class="n">ca</span><span class="o">.</span><span class="n">horzcat</span><span class="p">(</span><span class="o">*</span><span class="n">x</span><span class="p">),</span> <span class="n">ca</span><span class="o">.</span><span class="n">horzcat</span><span class="p">(</span><span class="o">*</span><span class="n">u</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])],</span> <span class="p">[</span><span class="n">ca</span><span class="o">.</span><span class="n">horzcat</span><span class="p">(</span><span class="o">*</span><span class="n">x</span><span class="p">)],</span> <span class="p">[</span><span class="s1">'x'</span><span class="p">,</span> <span class="s1">'u'</span><span class="p">],</span> <span class="p">[</span><span class="s1">'X'</span><span class="p">])</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="s1">'quadrotor_ocp.c'</span><span class="p">,</span> <span class="p">{</span><span class="s2">"with_header"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
+<p>The whole solver can be wrapped in a CasADi function and generated as C code:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">opti</span><span class="o">.</span><span class="n">to_function</span><span class="p">(</span><span class="s1">'quadrotor_ocp'</span><span class="p">,</span> <span class="p">[],</span> <span class="p">[</span><span class="n">opti</span><span class="o">.</span><span class="n">x</span><span class="p">])</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="s1">'quadrotor_ocp.c'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'with_header'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
 </pre></div>
 </div>
-<p>This generates a C file and header named ‘quadrotor_ocp.(c/h)’ that contains the optimized code/declarations for your problem.</p>
-</li>
-</ol>
-<p>The generated code can be used directly from C/C++ applications, and it’s completely CasADi-free.
-This means you can integrate the optimized function into your C/C++ projects without needing CasADi as a dependency.
-The generated code can be compiled with:</p>
-<blockquote>
-<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gcc<span class="w"> </span>-fPIC<span class="w"> </span>-shared<span class="w"> </span>quadcopter.c<span class="w"> </span>-g<span class="w"> </span>-O3<span class="w"> </span>-march<span class="o">=</span>native<span class="w"> </span>-lfatrop<span class="w"> </span>-lblasfeo<span class="w"> </span>-I<span class="sb">`</span>fatrop<span class="w"> </span>path<span class="sb">`</span><span class="w"> </span>-I<span class="sb">`</span>blasfeo<span class="w"> </span>path<span class="sb">`</span>/include/blasfeo/include
+<p>The generated code does not depend on CasADi. Compile it with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gcc<span class="w"> </span>-fPIC<span class="w"> </span>-shared<span class="w"> </span>quadrotor_ocp.c<span class="w"> </span>-O3<span class="w"> </span>-o<span class="w"> </span>quadrotor_ocp.so<span class="w"> </span>-lfatrop<span class="w"> </span>-lblasfeo<span class="w"> </span>-I&lt;fatrop<span class="w"> </span>include&gt;<span class="w"> </span>-I&lt;blasfeo<span class="w"> </span>include&gt;
 </pre></div>
 </div>
-</div></blockquote>
-<p>This shared library can be imported into casadi using CasADi’s <cite>external</cite> function interface.</p>
-<p>For more information refer to the directory <a class="reference external" href="https://github.com/meco-group/fatrop/tree/main/examples/casadi_codegen">examples/casadi_codegen/</a> in the Fatrop repository.</p>
+<p>The shared library can be loaded back into CasADi with <code class="docutils literal notranslate"><span class="pre">ca.external</span></code>, or called from C/C++.
+See <a class="reference external" href="https://github.com/meco-group/fatrop/tree/main/examples/casadi">examples/casadi</a>.</p>
+</section>
 </section>
 <section id="further-references">
-<h3>Further References<a class="headerlink" href="#further-references" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>For more information on using Fatrop with CasADi, refer to the following resources:</dt><dd><ul class="simple">
-<li><p><a class="reference external" href="https://www.youtube.com/watch?v=example">Fatrop CasADi video tutorial on YouTube</a></p></li>
-<li><p><a class="reference external" href="https://github.com/jgillis/fatrop_demo">Fatrop CasADi demo Github repo</a></p></li>
+<h2>Further References<a class="headerlink" href="#further-references" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><a class="reference external" href="https://github.com/jgillis/fatrop_demo">Fatrop CasADi demo repository</a></p></li>
 <li><p><a class="reference external" href="https://web.casadi.org/">CasADi website</a></p></li>
 </ul>
-</dd>
-</dl>
-</section>
 </section>
 </section>
 
