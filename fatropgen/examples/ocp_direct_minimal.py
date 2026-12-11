@@ -20,8 +20,7 @@ template's dynamics/Jacobian/Hessian are generated **once** and reused at every
 middle node.
 
 Run:
-    conda activate nvblox_env
-    export LD_LIBRARY_PATH=/home/lander/install_dir/lib:$LD_LIBRARY_PATH
+    export LD_LIBRARY_PATH=$FATROP_DIR/lib:$LD_LIBRARY_PATH
     python examples/ocp_direct_minimal.py
 """
 
