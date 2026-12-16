@@ -26,6 +26,7 @@ jobs:
       with:
         repository: lvanroye/fatrop-website
         ref: main
+        lfs: true
 
     - name: Set up Python
       uses: actions/setup-python@v7
