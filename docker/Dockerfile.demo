@@ -1,0 +1,53 @@
+#### Headless demo / test image for Fatrop (IROS 2023,
+#### "FATROP: A Fast Constrained Optimal Control Problem Solver for Robot Trajectory
+#### Optimization and Control").
+####
+#### Layered on the image built from the upstream repository `Dockerfile` (Ubuntu 22.04,
+#### BLASFEO, Fatrop from GitHub, CasADi 3.7.2 built with Ipopt+MUMPS and the Fatrop plugin).
+#### This layer rebuilds Fatrop from the local checkout (unit tests and examples enabled),
+#### installs it over the upstream copy and adds the demo scripts. CPU only, no GPU needed.
+####
+#### Build (from the repository root; limit parallel jobs by restricting the CPUs seen by nproc):
+####   DOCKER_BUILDKIT=0 docker build --cpuset-cpus 0-2 -t fatrop:upstream .
+####   docker build -f docker/Dockerfile.demo --build-arg BASE_IMAGE=fatrop:upstream -t fatrop:demo .
+####
+#### Run the demo (unit tests via ctest, C++ OCP/dense/graph examples, and the CasADi
+#### quadrotor point-to-point OCP solved with Ipopt (MUMPS) and Fatrop; ~1-2 min;
+#### prints "[demo] RESULT: PASS|FAIL" and exits with 0|1):
+####   docker run --rm --name fatrop_demo fatrop:demo
+#### Options (environment variables, see docker/demo/run_demo.sh):
+####   -e DEMO_SKIP_TESTS=1   skip the ctest unit tests
+####   -e DEMO_REPEATS=N      timing repetitions for the Ipopt/Fatrop comparison (default 10)
+####   -e DEMO_OUT=/path      output directory (default: a new temporary directory)
+####
+#### Interactive shell:
+####   docker run --rm -it fatrop:demo bash
+ARG BASE_IMAGE=fatrop:upstream
+FROM ${BASE_IMAGE}
+
+ARG MAKE_JOBS=3
+ENV MPLBACKEND=Agg
+
+### System GoogleTest: the unittest FetchContent fallback uses DOWNLOAD_EXTRACT_TIMESTAMP,
+### which CMake 3.22 (Ubuntu 22.04) misreads as a second URL ("URL is a path"), so the
+### configure step fails unless find_package(GTest) succeeds.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libgtest-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY . /opt/fatrop_src
+RUN cmake -S /opt/fatrop_src -B /opt/fatrop_build \
+        -DCMAKE_INSTALL_PREFIX=/usr/local \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_TESTS=ON -DBUILD_EXAMPLES=ON && \
+    cmake --build /opt/fatrop_build -j "${MAKE_JOBS}" && \
+    cmake --install /opt/fatrop_build && ldconfig
+
+COPY docker/demo/ /opt/fatrop_demo/
+RUN chmod +x /opt/fatrop_demo/run_demo.sh && \
+    useradd -m -s /bin/bash fatrop && \
+    chown -R fatrop:fatrop /opt/fatrop_build /opt/fatrop_src
+
+USER fatrop
+WORKDIR /home/fatrop
+CMD ["/opt/fatrop_demo/run_demo.sh"]
