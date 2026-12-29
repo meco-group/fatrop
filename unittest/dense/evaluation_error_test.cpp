@@ -262,3 +262,26 @@ TEST(EvaluationErrorTest, TheRestorationPhaseContinuesWithoutTheOriginalObjectiv
     EXPECT_EQ(build(nlp)->optimize(), expected);
     EXPECT_TRUE(failed);
 }
+
+TEST(EvaluationErrorTest, InTheQpSolver)
+{
+    for (auto constraint : {None, Feasible})
+        for (Function function : all_functions)
+            for (bool initial_point : {true, false})
+            {
+                auto nlp = std::make_shared<FailingNlp>(constraint);
+                nlp->fails = [&](Function f, Scalar, Scalar x)
+                { return f == function && (initial_point || x != 1.); };
+                OptionRegistry options;
+                MehrotraQpBuilder<DenseType> builder(nlp);
+                const IpSolverReturnFlag ret =
+                    builder.with_options_registry(&options).build()->optimize();
+                // the objective is only printed, and without constraints one step is enough
+                const bool unused = function == Function::Objective ||
+                                    (function == Function::Hessian && !initial_point &&
+                                     constraint == None);
+                EXPECT_EQ(ret, unused ? IpSolverReturnFlag::Success
+                                      : IpSolverReturnFlag::EvaluationError)
+                    << "function " << int(function) << ", constraint " << constraint;
+            }
+}

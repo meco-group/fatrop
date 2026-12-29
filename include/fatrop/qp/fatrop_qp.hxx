@@ -311,6 +311,9 @@ namespace fatrop
             return;
         IpIterate<ProblemType> &it =
             const_cast<IpData<ProblemType> *>(ipdata_.get())->current_iterate();
+        // the objective is only needed for the output
+        if (it.eval_obj_value() != IpSolverReturnFlag::Success)
+            return;
         PRINT_ITERATIONS << std::setw(4) << iteration_ << "  " << std::setw(12) << std::scientific
                          << std::setprecision(4) << it.obj_value() << " " << std::setw(9)
                          << std::scientific << std::setprecision(2) << inf_pr << " " << std::setw(9)
@@ -330,7 +333,7 @@ namespace fatrop
         reset();
         TimerGuard timer(ipdata_->timing_statistics().full_algorithm);
 
-        initializer_->initialize();
+        IpSolverReturnFlag ret = initializer_->initialize();
 
         // Initial mu reflects current complementarity, so the very first
         // sigma = (mu_aff/mu)^3 is meaningful.
@@ -338,11 +341,15 @@ namespace fatrop
 
         print_header();
 
-        IpSolverReturnFlag ret = IpSolverReturnFlag::Unknown;
-        while (true)
+        while (ret == IpSolverReturnFlag::Success)
         {
             ipdata_->get_nlp()->callback(*ipdata_);
 
+            IpIterate<ProblemType> &curr = ipdata_->current_iterate();
+            if ((ret = curr.eval_constr_viol()) != IpSolverReturnFlag::Success ||
+                (ret = curr.eval_obj_gradient()) != IpSolverReturnFlag::Success ||
+                (ret = curr.eval_jacobian()) != IpSolverReturnFlag::Success)
+                break;
             const Scalar inf_pr = norm_inf(ipdata_->current_iterate().constr_viol());
             const Scalar inf_du =
                 std::max(norm_inf(ipdata_->current_iterate().dual_infeasibility_x()),
@@ -368,6 +375,8 @@ namespace fatrop
                 break;
             }
 
+            if ((ret = curr.eval_hessian()) != IpSolverReturnFlag::Success)
+                break;
             Scalar alpha_pr = 0., alpha_du = 0., sigma = 0.;
             LinsolReturnFlag sd_ret =
                 compute_predictor_corrector_step(alpha_pr, alpha_du, sigma);
