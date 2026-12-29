@@ -6,6 +6,7 @@
 #define __fatrop_ip_algorithm_ip_iterate_hxx__
 
 #include "fatrop/common/options.hpp"
+#include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_iterate.hpp"
 #include "fatrop/ip_algorithm/ip_timings.hpp"
@@ -45,16 +46,24 @@ namespace fatrop
         dual_l1_norms_evaluated_ = false;
     }
 
-    template <typename ProblemType> Scalar IpIterate<ProblemType>::obj_value()
+    template <typename ProblemType> IpSolverReturnFlag IpIterate<ProblemType>::eval_obj_value()
     {
         if (!obj_value_evaluated_)
         {
             ScopedTimer _t(timings_->compute_obj_value, *timings_);
             Index status =
                 nlp_->eval_objective(info(), objective_scale, primal_x_, primal_s_, obj_value_);
-            fatrop_assert_msg(status == 0, "Error in evaluating the objective function.");
+            if (status != 0)
+                return IpSolverReturnFlag::EvaluationError;
             obj_value_evaluated_ = true;
         }
+        return IpSolverReturnFlag::Success;
+    }
+    template <typename ProblemType> Scalar IpIterate<ProblemType>::obj_value()
+    {
+        IpSolverReturnFlag status = eval_obj_value();
+        fatrop_assert_msg(status == IpSolverReturnFlag::Success,
+                          "Error in evaluating the objective function.");
         return obj_value_;
     }
 
@@ -75,43 +84,52 @@ namespace fatrop
         }
         return barrier_value_;
     }
-    template <typename ProblemType> const VecRealView &IpIterate<ProblemType>::obj_gradient_x()
+    template <typename ProblemType> IpSolverReturnFlag IpIterate<ProblemType>::eval_obj_gradient()
     {
         if (!obj_gradient_evaluated_)
         {
             ScopedTimer _t(timings_->compute_obj_gradient, *timings_);
             Index status = nlp_->eval_objective_gradient(
                 info(), objective_scale, primal_x_, primal_s_, obj_gradient_x_, obj_gradient_s_);
-            fatrop_assert_msg(status == 0,
-                              "Error in evaluating the gradient of the objective function.");
+            if (status != 0)
+                return IpSolverReturnFlag::EvaluationError;
             obj_gradient_evaluated_ = true;
         }
+        return IpSolverReturnFlag::Success;
+    }
+    template <typename ProblemType> const VecRealView &IpIterate<ProblemType>::obj_gradient_x()
+    {
+        IpSolverReturnFlag status = eval_obj_gradient();
+        fatrop_assert_msg(status == IpSolverReturnFlag::Success,
+                          "Error in evaluating the gradient of the objective function.");
         return obj_gradient_x_;
     }
     template <typename ProblemType> const VecRealView &IpIterate<ProblemType>::obj_gradient_s()
     {
-        if (!obj_gradient_evaluated_)
-        {
-            ScopedTimer _t(timings_->compute_obj_gradient, *timings_);
-            Index status = nlp_->eval_objective_gradient(
-                info(), objective_scale, primal_x_, primal_s_, obj_gradient_x_, obj_gradient_s_);
-            fatrop_assert_msg(status == 0,
-                              "Error in evaluating the gradient of the objective function.");
-            obj_gradient_evaluated_ = true;
-        }
+        IpSolverReturnFlag status = eval_obj_gradient();
+        fatrop_assert_msg(status == IpSolverReturnFlag::Success,
+                          "Error in evaluating the gradient of the objective function.");
         return obj_gradient_s_;
     }
-    template <typename ProblemType> const VecRealView &IpIterate<ProblemType>::constr_viol()
+    template <typename ProblemType> IpSolverReturnFlag IpIterate<ProblemType>::eval_constr_viol()
     {
         if (!constr_viol_evaluated_)
         {
             ScopedTimer _t(timings_->compute_constr_viol, *timings_);
             Index status =
                 nlp_->eval_constraint_violation(info(), primal_x_, primal_s_, constr_viol_);
-            fatrop_assert_msg(status == 0, "Error in evaluating the constraint violation.");
+            if (status != 0)
+                return IpSolverReturnFlag::EvaluationError;
             constr_viol_inf_ = norm_inf(constr_viol_);
             constr_viol_evaluated_ = true;
         }
+        return IpSolverReturnFlag::Success;
+    }
+    template <typename ProblemType> const VecRealView &IpIterate<ProblemType>::constr_viol()
+    {
+        IpSolverReturnFlag status = eval_constr_viol();
+        fatrop_assert_msg(status == IpSolverReturnFlag::Success,
+                          "Error in evaluating the constraint violation.");
         return constr_viol_;
     }
 
@@ -439,7 +457,7 @@ namespace fatrop
         timings_ = &data.timing_statistics();
         reset();
     }
-    template <typename ProblemType> Hessian<ProblemType> &IpIterate<ProblemType>::hessian()
+    template <typename ProblemType> IpSolverReturnFlag IpIterate<ProblemType>::eval_hessian()
     {
         fatrop_assert_msg(hessian_ != nullptr, "Hessian not set.");
         if (!hessian_evaluated_)
@@ -447,9 +465,17 @@ namespace fatrop
             ScopedTimer _t(timings_->compute_hessian, *timings_);
             Index status = nlp_->eval_lag_hess(info(), objective_scale, primal_x_, primal_s_,
                                                dual_eq_, *hessian_);
-            fatrop_assert_msg(status == 0, "Error in evaluating the Hessian of the Lagrangian.");
+            if (status != 0)
+                return IpSolverReturnFlag::EvaluationError;
             hessian_evaluated_ = true;
         }
+        return IpSolverReturnFlag::Success;
+    }
+    template <typename ProblemType> Hessian<ProblemType> &IpIterate<ProblemType>::hessian()
+    {
+        IpSolverReturnFlag status = eval_hessian();
+        fatrop_assert_msg(status == IpSolverReturnFlag::Success,
+                          "Error in evaluating the Hessian of the Lagrangian.");
         return *hessian_;
     }
     template <typename ProblemType> Hessian<ProblemType> &IpIterate<ProblemType>::zero_hessian()
@@ -458,16 +484,24 @@ namespace fatrop
         hessian_evaluated_ = false;
         return *hessian_;
     }
-    template <typename ProblemType> Jacobian<ProblemType> &IpIterate<ProblemType>::jacobian()
+    template <typename ProblemType> IpSolverReturnFlag IpIterate<ProblemType>::eval_jacobian()
     {
         fatrop_assert_msg(jacobian_ != nullptr, "Jacobian not set.");
         if (!jacobian_evaluated_)
         {
             ScopedTimer _t(timings_->compute_jacobian, *timings_);
             Index status = nlp_->eval_constr_jac(info(), primal_x_, primal_s_, *jacobian_);
-            fatrop_assert_msg(status == 0, "Error in evaluating the Jacobian of the constraints.");
+            if (status != 0)
+                return IpSolverReturnFlag::EvaluationError;
             jacobian_evaluated_ = true;
         }
+        return IpSolverReturnFlag::Success;
+    }
+    template <typename ProblemType> Jacobian<ProblemType> &IpIterate<ProblemType>::jacobian()
+    {
+        IpSolverReturnFlag status = eval_jacobian();
+        fatrop_assert_msg(status == IpSolverReturnFlag::Success,
+                          "Error in evaluating the Jacobian of the constraints.");
         return *jacobian_;
     }
     template <typename ProblemType> void IpIterate<ProblemType>::eval_derivatives()
