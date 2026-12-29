@@ -153,6 +153,7 @@ namespace fatrop
         const Scalar *primal_x_p = primal_x.data();
         const Scalar *primal_s_p = primal_s.data();
         const Scalar *lam_p = lam.data();
+        Index status;
         for (Index k = 0; k < info.dims.K; k++)
         {
             const Scalar *inputs_k = primal_x_p + info.offsets_primal_u[k];
@@ -161,8 +162,10 @@ namespace fatrop
                 (k != info.dims.K - 1) ? lam_p + info.offsets_g_eq_dyn[k] : nullptr;
             const Scalar *lam_eq_k = lam_p + info.offsets_g_eq_path[k];
             const Scalar *lam_eq_ineq_k = lam_p + info.offsets_g_eq_slack[k];
-            ocp_->eval_RSQrqt(&objective_scale, inputs_k, states_k, lam_dyn_k, lam_eq_k,
-                              lam_eq_ineq_k, &hess.RSQrqt[k].mat(), k);
+            if ((status = ocp_->eval_RSQrqt(&objective_scale, inputs_k, states_k, lam_dyn_k,
+                                            lam_eq_k, lam_eq_ineq_k, &hess.RSQrqt[k].mat(),
+                                            k)) != 0)
+                return status;
         }
         return 0;
     }
@@ -173,16 +176,21 @@ namespace fatrop
                                                const VecRealView &primal_s, Jacobian<OcpType> &jac)
     {
         const Scalar *primal_x_p = primal_x.data();
+        Index status;
         for (Index k = 0; k < info.dims.K; k++)
         {
             const Scalar *inputs_k = primal_x_p + info.offsets_primal_u[k];
             const Scalar *states_k = primal_x_p + info.offsets_primal_x[k];
-            ocp_->eval_Ggt(inputs_k, states_k, &jac.Gg_eqt[k].mat(), k);
-            ocp_->eval_Ggt_ineq(inputs_k, states_k, &jac.Gg_ineqt[k].mat(), k);
+            if ((status = ocp_->eval_Ggt(inputs_k, states_k, &jac.Gg_eqt[k].mat(), k)) != 0)
+                return status;
+            if ((status = ocp_->eval_Ggt_ineq(inputs_k, states_k, &jac.Gg_ineqt[k].mat(), k)) != 0)
+                return status;
             if (k != info.dims.K - 1)
             {
                 const Scalar *states_kp1 = primal_x_p + info.offsets_primal_x[k + 1];
-                ocp_->eval_BAbt(states_kp1, inputs_k, states_k, &jac.BAbt[k].mat(), k);
+                if ((status = ocp_->eval_BAbt(states_kp1, inputs_k, states_k, &jac.BAbt[k].mat(),
+                                              k)) != 0)
+                    return status;
             }
         }
         return 0;
@@ -196,16 +204,23 @@ namespace fatrop
     {
         const Scalar *primal_x_p = primal_x.data();
         Scalar *res_p = res.data();
+        Index status;
         for (Index k = 0; k < info.dims.K; k++)
         {
             const Scalar *inputs_k = primal_x_p + info.offsets_primal_u[k];
             const Scalar *states_k = primal_x_p + info.offsets_primal_x[k];
-            ocp_->eval_g(inputs_k, states_k, res_p + info.offsets_g_eq_path[k], k);
-            ocp_->eval_gineq(inputs_k, states_k, res_p + info.offsets_g_eq_slack[k], k);
+            if ((status = ocp_->eval_g(inputs_k, states_k, res_p + info.offsets_g_eq_path[k],
+                                       k)) != 0)
+                return status;
+            if ((status = ocp_->eval_gineq(inputs_k, states_k, res_p + info.offsets_g_eq_slack[k],
+                                           k)) != 0)
+                return status;
             if (k != info.dims.K - 1)
             {
                 const Scalar *states_kp1 = primal_x_p + info.offsets_primal_x[k + 1];
-                ocp_->eval_b(states_kp1, inputs_k, states_k, res_p + info.offsets_g_eq_dyn[k], k);
+                if ((status = ocp_->eval_b(states_kp1, inputs_k, states_k,
+                                           res_p + info.offsets_g_eq_dyn[k], k)) != 0)
+                    return status;
             }
         }
         // add -s to the slack constraints
@@ -223,6 +238,7 @@ namespace fatrop
         info.slack_s(grad_s) = 0;
         const Scalar *primal_x_p = primal_x.data();
         Scalar *grad_x_p = grad_x.data();
+        Index status;
         for (Index k = 0; k < info.dims.K; k++)
         {
             // Read state/control values from the *primal* (manifold) variable vector.
@@ -230,8 +246,9 @@ namespace fatrop
             const Scalar *states_k = primal_x_p + info.offsets_primal_x[k];
             // Write the gradient into the *tangent* (search-direction) vector. For
             // Euclidean problems the tangent offsets coincide with the primal offsets.
-            ocp_->eval_rq(&objective_scale, inputs_k, states_k,
-                          grad_x_p + info.offsets_tangent_u[k], k);
+            if ((status = ocp_->eval_rq(&objective_scale, inputs_k, states_k,
+                                        grad_x_p + info.offsets_tangent_u[k], k)) != 0)
+                return status;
         }
         return 0;
     }
@@ -244,12 +261,14 @@ namespace fatrop
     {
         res = 0;
         const Scalar *primal_x_p = primal_x.data();
+        Index status;
         for (Index k = 0; k < info.dims.K; k++)
         {
             Scalar ret = 0;
             const Scalar *inputs_k = primal_x_p + info.offsets_primal_u[k];
             const Scalar *states_k = primal_x_p + info.offsets_primal_x[k];
-            ocp_->eval_L(&objective_scale, inputs_k, states_k, &ret, k);
+            if ((status = ocp_->eval_L(&objective_scale, inputs_k, states_k, &ret, k)) != 0)
+                return status;
             res += ret;
         }
         return 0;

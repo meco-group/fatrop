@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <memory>
+#include <string>
 #include <vector>
 
 using namespace fatrop;
@@ -94,6 +95,48 @@ namespace
         Constraint constraint_;
     };
 
+    /// A constraint function or its Jacobian fails, in a problem that also has x >= -1.
+    class FailingConstraintProblem : public Problem
+    {
+    public:
+        explicit FailingConstraintProblem(const std::string &function)
+            : Problem(Feasible), function_(function)
+        {
+        }
+
+        Index get_ng_ineq() const override { return 1; }
+        Index eval_Ggt(const Scalar *x, MAT *res) override
+        {
+            Problem::eval_Ggt(x, res);
+            return function_ == "eval_Ggt";
+        }
+        Index eval_Ggt_ineq(const Scalar *x, MAT *res) override
+        {
+            blasfeo_matel_wrap(res, 0, 0) = 1.;
+            blasfeo_matel_wrap(res, 1, 0) = x[0];
+            return function_ == "eval_Ggt_ineq";
+        }
+        Index eval_g(const Scalar *x, Scalar *res) override
+        {
+            Problem::eval_g(x, res);
+            return function_ == "eval_g";
+        }
+        Index eval_gineq(const Scalar *x, Scalar *res) override
+        {
+            res[0] = x[0];
+            return function_ == "eval_gineq";
+        }
+        Index get_bounds(Scalar *lower, Scalar *upper) const override
+        {
+            lower[0] = -1.;
+            upper[0] = std::numeric_limits<Scalar>::infinity();
+            return 0;
+        }
+
+    private:
+        std::string function_;
+    };
+
     class FailingNlp : public NlpDense
     {
     public:
@@ -151,7 +194,7 @@ namespace
                                                  Function::Constraint, Function::Jacobian,
                                                  Function::Hessian};
 
-    auto build(const std::shared_ptr<FailingNlp> &nlp)
+    auto build(const std::shared_ptr<Nlp<DenseType>> &nlp)
     {
         OptionRegistry options;
         IpAlgBuilder<DenseType> builder(nlp);
@@ -172,6 +215,19 @@ TEST(EvaluationErrorTest, AtTheInitialPoint)
                 EXPECT_EQ(build(nlp)->optimize(), IpSolverReturnFlag::EvaluationError)
                     << "function " << int(function) << ", constraint " << constraint;
             }
+}
+
+TEST(EvaluationErrorTest, InAConstraintFunctionOfTheUser)
+{
+    auto solve = [](const std::string &failing_function)
+    {
+        return build(std::make_shared<NlpDense>(
+                         std::make_shared<FailingConstraintProblem>(failing_function)))
+            ->optimize();
+    };
+    EXPECT_NE(solve("none"), IpSolverReturnFlag::EvaluationError);
+    for (const char *function : {"eval_g", "eval_gineq", "eval_Ggt", "eval_Ggt_ineq"})
+        EXPECT_EQ(solve(function), IpSolverReturnFlag::EvaluationError) << function;
 }
 
 TEST(EvaluationErrorTest, AfterAStepAndTheNextSolveSucceeds)
