@@ -30,6 +30,7 @@ namespace fatrop
         LocalInfeasibility,     ///< Problem is locally infeasible
         LineSearchFailed,       ///< Line search failed to find acceptable point
         ErrorInStepComputation, ///< Error occurred during step computation
+        EvaluationError,        ///< A function of the problem could not be evaluated
         Unknown                 ///< Unknown error or status
     };
 

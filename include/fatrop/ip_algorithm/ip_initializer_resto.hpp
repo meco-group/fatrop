@@ -24,7 +24,7 @@ namespace fatrop
             : data_orig_(data_orig), data_resto_(data_resto)
         {
         }
-        virtual void initialize() override;
+        virtual IpSolverReturnFlag initialize() override;
         virtual void reset() override;
         void set_rho(const Scalar& rho) { rho_ = rho; }
         // Register options

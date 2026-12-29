@@ -5,6 +5,7 @@
 #ifndef __fatrop_ip_algorithm_ip_eq_mult_initializer_hxx__
 #define __fatrop_ip_algorithm_ip_eq_mult_initializer_hxx__
 #include "fatrop/common/options.hpp"
+#include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_eq_mult_initializer.hpp"
 #include "fatrop/ip_algorithm/pd_solver_orig.hpp"
@@ -32,14 +33,19 @@ namespace fatrop
     }
 
     template <typename LinearSolverType, typename ProblemType>
-    void IpEqMultInitializer<LinearSolverType, ProblemType>::initialize_eq_mult(
+    IpSolverReturnFlag IpEqMultInitializer<LinearSolverType, ProblemType>::initialize_eq_mult(
         bool trial_it /* = false */)
     {
         IpIterateType &iterate = trial_it ? ipdata_->trial_iterate() : ipdata_->current_iterate();
         iterate.set_dual_eq(VecRealScalar(iterate.dual_eq().m(), 0.));
         // No constraints: nothing to estimate, skip the least-squares solve.
         if (iterate.dual_eq().m() == 0)
-            return;
+            return IpSolverReturnFlag::Success;
+        IpSolverReturnFlag status = iterate.eval_obj_gradient();
+        if (status == IpSolverReturnFlag::Success)
+            status = iterate.eval_jacobian();
+        if (status != IpSolverReturnFlag::Success)
+            return status;
         rhs_x_.block(rhs_x_.m(), 0) = iterate.dual_infeasibility_x();
         rhs_s_.block(rhs_s_.m(), 0) = iterate.dual_infeasibility_s().block(
             ipdata_->current_iterate().info().number_of_slack_variables, 0);
@@ -94,6 +100,7 @@ namespace fatrop
         {
             iterate.set_dual_eq(VecRealScalar(iterate.dual_eq().m(), 0.));
         }
+        return IpSolverReturnFlag::Success;
     }
 
     template <typename LinearSolverType, typename ProblemType>

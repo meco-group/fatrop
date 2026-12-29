@@ -21,8 +21,9 @@ namespace fatrop
     public:
         /**
          * @brief Initialize the equality multipliers.
+         * @return Success or EvaluationError.
          */
-        virtual void initialize_eq_mult(bool trial_it = false) = 0;
+        virtual IpSolverReturnFlag initialize_eq_mult(bool trial_it = false) = 0;
         virtual void register_options(OptionRegistry& registry) = 0;
 
         /**
@@ -56,7 +57,7 @@ namespace fatrop
          */
         IpEqMultInitializer(const IpDataSp &ipdata, const PdSolverSp &linear_solver);
 
-        void initialize_eq_mult(bool trial_it = false) override;
+        IpSolverReturnFlag initialize_eq_mult(bool trial_it = false) override;
         void reset() override;
 
     private:

@@ -41,6 +41,8 @@ namespace fatrop
 
         IpConvergenceStatus status;
 
+        if (trial_it_orig.eval_constr_viol() != IpSolverReturnFlag::Success)
+            return IpConvergenceStatus::EvaluationError;
         Scalar orig_trial_theta = norm_l1(trial_it_orig.constr_viol());
         Scalar orig_curr_theta = norm_l1(curr_it_orig.constr_viol());
 
@@ -58,7 +60,9 @@ namespace fatrop
         {
             status = IpConvergenceStatus::Continue;
         }
-        else if (orig_trial_inf_pr > orig_inf_pr_max)
+        // like the line search, do not accept a point where the objective cannot be evaluated
+        else if (orig_trial_inf_pr > orig_inf_pr_max ||
+                 trial_it_orig.eval_obj_value() != IpSolverReturnFlag::Success)
         {
             status = IpConvergenceStatus::Continue;
         }
@@ -86,7 +90,8 @@ namespace fatrop
         if (status == IpConvergenceStatus::Continue)
         {
             status = Base::check_converged();
-            if (status != IpConvergenceStatus::Continue)
+            if (status != IpConvergenceStatus::Continue &&
+                status != IpConvergenceStatus::EvaluationError)
             {
                 status = IpConvergenceStatus::RestoFail;
             }

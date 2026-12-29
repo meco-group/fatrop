@@ -29,6 +29,7 @@ namespace fatrop
         ConvergedToAcceptablePoint, ///< Algorithm has converged to an acceptable suboptimal point
         MaxIterExceeded,            ///< Maximum number of iterations exceeded
         RestoFail,
+        EvaluationError,            ///< A function of the problem could not be evaluated
         Unassigned                  ///< Convergence status not yet determined
     };
 

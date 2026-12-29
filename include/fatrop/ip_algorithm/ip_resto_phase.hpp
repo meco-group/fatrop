@@ -6,12 +6,13 @@
 #define __fatrop_ip_resto_phase_hpp__
 
 #include "fatrop/common/fwd.hpp"
+#include "fatrop/ip_algorithm/fwd.hpp"
 namespace fatrop
 {
     class IpRestoPhaseBase
     {
         public:
-        virtual bool perform_restoration() = 0;
+        virtual IpSolverReturnFlag perform_restoration() = 0;
         virtual void register_options(OptionRegistry &registry) = 0;
         virtual void reset() = 0;
         virtual ~IpRestoPhaseBase() = default;

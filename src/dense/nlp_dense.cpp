@@ -38,19 +38,22 @@ Index NlpDense::eval_lag_hess(const DenseInfo &info, const Scalar objective_scal
 Index NlpDense::eval_constr_jac(const DenseInfo &info, const VecRealView &primal_x,
                                 const VecRealView & /*primal_s*/, Jacobian<DenseType> &jac)
 {
-    dense_->eval_Ggt(primal_x.data(), &jac.Gg_eqt.mat());
-    dense_->eval_Ggt_ineq(primal_x.data(), &jac.Gg_ineqt.mat());
-    return 0;
+    Index status;
+    if ((status = dense_->eval_Ggt(primal_x.data(), &jac.Gg_eqt.mat())) != 0)
+        return status;
+    return dense_->eval_Ggt_ineq(primal_x.data(), &jac.Gg_ineqt.mat());
 }
 
 Index NlpDense::eval_constraint_violation(const DenseInfo &info, const VecRealView &primal_x,
                                           const VecRealView &primal_s, VecRealView &res)
 {
     Scalar *res_p = res.data();
-    if (info.dims.ng > 0)
-        dense_->eval_g(primal_x.data(), res_p);
-    if (info.dims.ng_ineq > 0)
-        dense_->eval_gineq(primal_x.data(), res_p + info.offset_g_eq_slack);
+    Index status;
+    if (info.dims.ng > 0 && (status = dense_->eval_g(primal_x.data(), res_p)) != 0)
+        return status;
+    if (info.dims.ng_ineq > 0 &&
+        (status = dense_->eval_gineq(primal_x.data(), res_p + info.offset_g_eq_slack)) != 0)
+        return status;
     // subtract slacks so the slack-equality block is g_ineq(x) - s
     info.g_eq_slack(res) =
         info.g_eq_slack(res) -

@@ -19,8 +19,9 @@ namespace fatrop
     public:
         /**
          * @brief Initialize the algorithm's starting point.
+         * @return Success or EvaluationError.
          */
-        virtual void initialize() = 0;
+        virtual IpSolverReturnFlag initialize() = 0;
         virtual void register_options(OptionRegistry& registry) = 0;
 
         /**
@@ -51,14 +52,14 @@ namespace fatrop
          */
         IpInitializer(const IpDataSp ipdata, const IpEqMultInitializerSp &eq_mult_initializer);
 
-        void initialize() override;
+        IpSolverReturnFlag initialize() override;
         void reset() override;
 
     private:
         /**
          * @brief Initialize the slack variables.
          */
-        void initialize_slacks();
+        IpSolverReturnFlag initialize_slacks();
 
         IpDataSp ipdata_;                      ///< Interior point algorithm data
         IpEqMultInitializerSp eq_mult_initializer_; ///< Equality multiplier initializer

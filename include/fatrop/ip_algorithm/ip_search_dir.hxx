@@ -1,6 +1,7 @@
 #include "ip_search_dir.hpp"
 
 #include "fatrop/common/options.hpp"
+#include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_iterate.hpp"
 #include <cmath>
@@ -24,10 +25,13 @@ namespace fatrop
         delta_w_last_ = 0.;
     }
     template <typename LinearSolverType, typename ProblemType>
-    LinsolReturnFlag IpSearchDirImpl<LinearSolverType, ProblemType>::compute_search_dir()
+    IpSolverReturnFlag IpSearchDirImpl<LinearSolverType, ProblemType>::compute_search_dir()
     {
         IpIterateType &curr_it = ipdata_->current_iterate();
         Scalar mu = curr_it.mu();
+        IpSolverReturnFlag status = curr_it.eval_hessian();
+        if (status != IpSolverReturnFlag::Success)
+            return status;
         rhs_x_.block(rhs_x_.m(), 0) = curr_it.dual_infeasibility_x();
         rhs_s_.block(rhs_s_.m(), 0) = curr_it.dual_infeasibility_s();
         rhs_g_.block(rhs_g_.m(), 0) = curr_it.constr_viol();
@@ -84,10 +88,10 @@ namespace fatrop
                 break;
             case (LinsolReturnFlag::UNKNOWN):
                 PRINT_DIAGNOSTIC << "Unexpected return flag from linear solver" << std::endl;
-                return LinsolReturnFlag::UNKNOWN;
+                return IpSolverReturnFlag::ErrorInStepComputation;
             case (LinsolReturnFlag::NAN_SOLUTION):
                 PRINT_DIAGNOSTIC << "Linear solver returned NaN solution" << std::endl;
-                return LinsolReturnFlag::NAN_SOLUTION;
+                return IpSolverReturnFlag::ErrorInStepComputation;
             }
 
             if (update_delta_w)
@@ -112,7 +116,7 @@ namespace fatrop
                                      << delta_w_max_
                                      << "). Giving up on the step computation; a non-finite "
                                         "hessian or jacobian is the usual cause." << std::endl;
-                    return LinsolReturnFlag::INDEFINITE;
+                    return IpSolverReturnFlag::ErrorInStepComputation;
                 }
             }
             if (update_delta_c)
@@ -127,7 +131,7 @@ namespace fatrop
                                         "dual regularization mu^kappa_c gives (delta_c = "
                                      << delta_c_new
                                      << "). Giving up on the step computation." << std::endl;
-                    return LinsolReturnFlag::NOFULL_RANK;
+                    return IpSolverReturnFlag::ErrorInStepComputation;
                 }
                 delta_c = delta_c_new;
             }
@@ -142,7 +146,7 @@ namespace fatrop
         curr_it.set_delta_dual_bounds_u(rhs_cu_);
         curr_it.search_dir_info().inertia_correction_primal = delta_w;
         curr_it.search_dir_info().inertia_correction_dual = delta_c;
-        return ret;
+        return IpSolverReturnFlag::Success;
     }
 
     template <typename LinearSolverType, typename ProblemType>
