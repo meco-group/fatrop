@@ -5,6 +5,7 @@
 #ifndef __fatrop_ip_algorithm_ip_initializer_resto_hxx__
 #define __fatrop_ip_algorithm_ip_initializer_resto_hxx__
 #include "fatrop/common/options.hpp"
+#include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_eq_mult_initializer.hpp"
 #include "fatrop/ip_algorithm/ip_initializer_resto.hpp"
@@ -13,7 +14,8 @@
 
 namespace fatrop
 {
-    template <typename ProblemType> void IpInitializerResto<ProblemType>::initialize()
+    template <typename ProblemType>
+    IpSolverReturnFlag IpInitializerResto<ProblemType>::initialize()
     {
         ScopedTimer _t(data_resto_->timing_statistics().initialization,
                        data_resto_->timing_statistics());
@@ -56,6 +58,7 @@ namespace fatrop
         info.slack_n(zu_resto) = VecRealScalar(n_eq, 0.);
         // initialize the dual multipliers to zero
         curr_it_resto.set_dual_eq(VecRealScalar(info.number_of_eq_constraints, 0.));
+        return IpSolverReturnFlag::Success;
     }
 
     template <typename ProblemType> void IpInitializerResto<ProblemType>::reset() {}

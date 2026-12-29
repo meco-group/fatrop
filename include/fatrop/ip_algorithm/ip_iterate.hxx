@@ -504,19 +504,21 @@ namespace fatrop
                           "Error in evaluating the Jacobian of the constraints.");
         return *jacobian_;
     }
-    template <typename ProblemType> void IpIterate<ProblemType>::eval_derivatives()
+    template <typename ProblemType> IpSolverReturnFlag IpIterate<ProblemType>::eval_derivatives()
     {
         fatrop_assert_msg(jacobian_ != nullptr && hessian_ != nullptr,
                           "Jacobian or Hessian not set.");
         if (obj_gradient_evaluated_ || jacobian_evaluated_ || hessian_evaluated_)
-            return;
+            return IpSolverReturnFlag::Success;
         Index status =
             nlp_->eval_derivatives(info(), objective_scale, primal_x_, primal_s_, dual_eq_,
                                    obj_gradient_x_, obj_gradient_s_, *jacobian_, *hessian_);
-        fatrop_assert_msg(status == 0, "Error in evaluating the derivatives.");
+        if (status != 0)
+            return IpSolverReturnFlag::EvaluationError;
         obj_gradient_evaluated_ = true;
         jacobian_evaluated_ = true;
         hessian_evaluated_ = true;
+        return IpSolverReturnFlag::Success;
     }
     template <typename ProblemType>
     void IpIterate<ProblemType>::register_options(OptionRegistry &registry)

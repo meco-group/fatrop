@@ -5,6 +5,7 @@
 #ifndef __fatrop_ip_algorithm_ip_initializer_hxx__
 #define __fatrop_ip_algorithm_ip_initializer_hxx__
 #include "fatrop/common/options.hpp"
+#include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_eq_mult_initializer.hpp"
 #include "fatrop/nlp/nlp.hpp"
@@ -21,7 +22,8 @@ namespace fatrop
     {
     }
 
-    template <typename ProblemType> void IpInitializer<ProblemType>::initialize()
+    template <typename ProblemType>
+    IpSolverReturnFlag IpInitializer<ProblemType>::initialize()
     {
         ScopedTimer _t(ipdata_->timing_statistics().initialization, ipdata_->timing_statistics());
         // get primal initialization from the interface
@@ -31,20 +33,26 @@ namespace fatrop
         const std::vector<bool> &lower_bounded = ipdata_->current_iterate().lower_bounded();
         const std::vector<bool> &upper_bounded = ipdata_->current_iterate().upper_bounded();
         // set z to 1. if bounded and 0. otherwise
-        initialize_slacks();
+        IpSolverReturnFlag status = initialize_slacks();
+        if (status != IpSolverReturnFlag::Success)
+            return status;
         ipdata_->current_iterate().set_dual_bounds_l(
             if_else(lower_bounded, VecRealScalar(m, 1.0), VecRealScalar(m, 0.0)));
         ipdata_->current_iterate().set_dual_bounds_u(
             if_else(upper_bounded, VecRealScalar(m, 1.0), VecRealScalar(m, 0.0)));
-        eq_mult_initializer_->initialize_eq_mult();
+        return eq_mult_initializer_->initialize_eq_mult();
     }
-    template <typename ProblemType> void IpInitializer<ProblemType>::initialize_slacks()
+    template <typename ProblemType>
+    IpSolverReturnFlag IpInitializer<ProblemType>::initialize_slacks()
     {
         // set slack variables to zero
         ipdata_->current_iterate().set_primal_s(
             VecRealScalar(ipdata_->current_iterate().primal_s().m(), 0.0));
         // fatrop_assert_msg(ipdata_->current_iterate().primal_s().is_zero(),
         //                   "Slack variables must be zero at initialization");
+        IpSolverReturnFlag status = ipdata_->current_iterate().eval_constr_viol();
+        if (status != IpSolverReturnFlag::Success)
+            return status;
         const VecRealView viol_s = ipdata_->current_iterate().constr_viol_ineq();
         const VecRealView lower_bounds = ipdata_->current_iterate().lower_bounds();
         const VecRealView upper_bounds = ipdata_->current_iterate().upper_bounds();
@@ -71,6 +79,7 @@ namespace fatrop
             if_else(double_bounded, res_double_bounded,
                     if_else(lower_bounded, res_single_lower_bounded, res_single_upper_bounded));
         ipdata_->current_iterate().set_primal_s(res);
+        return IpSolverReturnFlag::Success;
     }
 
     template <typename ProblemType> void IpInitializer<ProblemType>::reset()

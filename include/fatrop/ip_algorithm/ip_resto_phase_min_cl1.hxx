@@ -34,7 +34,8 @@ namespace fatrop
     {
     }
 
-    template <typename ProblemType> bool IpRestoPhaseMinCl1<ProblemType>::perform_restoration()
+    template <typename ProblemType>
+    IpSolverReturnFlag IpRestoPhaseMinCl1<ProblemType>::perform_restoration()
     {
         // the proximal term of the restoration problem compares x with its reference in primal
         // coordinates, which is only valid when they coincide with the tangent coordinates
@@ -43,7 +44,7 @@ namespace fatrop
         {
             PRINT_ERROR << "The restoration phase does not support problems on manifolds."
                         << std::endl;
-            return false;
+            return IpSolverReturnFlag::LineSearchFailed;
         }
         count_resto_++;
         // initialize the ip_data_resto_ to have the data of the original problem
@@ -71,7 +72,9 @@ namespace fatrop
                 info.slack_s(curr_it_resto.primal_s()));
             // what to do with the duals?
             // Ipopt returns them but they dont really make sense for the original problem.
-            return false;
+            if (resto_status == IpSolverReturnFlag::EvaluationError)
+                return resto_status;
+            return IpSolverReturnFlag::LineSearchFailed;
         }
         if (resto_status == IpSolverReturnFlag::Success)
         {
@@ -120,11 +123,13 @@ namespace fatrop
                 ip_data_resto_->current_iterate().primal_s().block(info.number_of_slack_variables,
                                                                    0));
             // run the eq mult initializer
-            eq_mult_initializer_->initialize_eq_mult(true);
+            IpSolverReturnFlag status = eq_mult_initializer_->initialize_eq_mult(true);
             ip_data_orig_->set_iteration_number(ip_data_resto_->iteration_number() - 1);
+            if (status != IpSolverReturnFlag::Success)
+                return status;
         }
 
-        return (retval == 0);
+        return retval == 0 ? IpSolverReturnFlag::Success : IpSolverReturnFlag::LineSearchFailed;
     }
 
     template <typename ProblemType> void IpRestoPhaseMinCl1<ProblemType>::reset()

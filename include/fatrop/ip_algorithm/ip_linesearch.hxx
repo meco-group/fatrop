@@ -13,6 +13,7 @@
 #ifndef __fatrop_ip_algorithm_ip_linesearch_hxx__
 #define __fatrop_ip_algorithm_ip_linesearch_hxx__
 #include "fatrop/common/options.hpp"
+#include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_linesearch.hpp"
 #include "fatrop/ip_algorithm/ip_resto_phase.hpp"
@@ -85,7 +86,10 @@ namespace fatrop
                                             alpha_primal);
             trial_it.set_primal_s(curr_it.primal_s() + alpha_primal * curr_it.delta_primal_s());
             bool eval_success =
-                (trial_it.constr_viol().is_finite() && std::isfinite(trial_it.obj_value()) &&
+                (trial_it.eval_constr_viol() == IpSolverReturnFlag::Success &&
+                 trial_it.constr_viol().is_finite() &&
+                 trial_it.eval_obj_value() == IpSolverReturnFlag::Success &&
+                 std::isfinite(trial_it.obj_value()) &&
                  std::isfinite(trial_it.barrier_value()));
             // todo not implemented: accept every trial step, accept after max steps
             // check if we can evaluate the objective, barrier and constraints
@@ -176,7 +180,7 @@ namespace fatrop
     }
 
     template <typename LinearSolverType, typename ProblemType>
-    bool IpLinesearch<LinearSolverType, ProblemType>::find_acceptable_trial_point()
+    IpSolverReturnFlag IpLinesearch<LinearSolverType, ProblemType>::find_acceptable_trial_point()
     {
         IpIterateType *curr_it = &ipdata_->current_iterate();
         IpIterateType *trial_it = &ipdata_->trial_iterate();
@@ -193,6 +197,9 @@ namespace fatrop
         // we do not have implemented this yet
         // todo: we don´t have emergency mode - fall back mechanism implmented
         bool goto_resto = false;
+        IpSolverReturnFlag status;
+        if ((status = (*curr_it).eval_obj_value()) != IpSolverReturnFlag::Success)
+            return status;
         init_this_line_search(in_watchdog_);
         // todo "start with resto" not implemented
         // todo "expect infeasible problem" not implemented
@@ -226,7 +233,10 @@ namespace fatrop
             (*trial_it).set_primal_s((*curr_it).primal_s() +
                                      alpha_primal * (*curr_it).delta_primal_s()); // s
             // let's see if we can evaluate objective barrier and contraints and if they are finite
-            if (!(*trial_it).constr_viol().is_finite() || !std::isfinite((*trial_it).obj_value()) ||
+            if ((*trial_it).eval_constr_viol() != IpSolverReturnFlag::Success ||
+                !(*trial_it).constr_viol().is_finite() ||
+                (*trial_it).eval_obj_value() != IpSolverReturnFlag::Success ||
+                !std::isfinite((*trial_it).obj_value()) ||
                 !std::isfinite((*trial_it).barrier_value()))
             {
                 // dont accept the tiny step
@@ -263,7 +273,9 @@ namespace fatrop
                 else
                 {
                     bool satisfies_original_criterion = false;
-                    accept = try_soft_resto_step(satisfies_original_criterion);
+                    if ((status = try_soft_resto_step(satisfies_original_criterion, accept)) !=
+                        IpSolverReturnFlag::Success)
+                        return status;
                     if (accept)
                     {
                         (*trial_it).step_info().alpha_primal_type = 's';
@@ -328,7 +340,9 @@ namespace fatrop
             {
                 prepare_resto_phase_start();
                 bool satisfies_original_criterion = false;
-                accept = try_soft_resto_step(satisfies_original_criterion);
+                if ((status = try_soft_resto_step(satisfies_original_criterion, accept)) !=
+                    IpSolverReturnFlag::Success)
+                    return status;
                 if (accept)
                 {
                     if (satisfies_original_criterion)
@@ -348,12 +362,15 @@ namespace fatrop
                 {
                     PRINT_DEBUG << "Restoration phase not set in line search object. "
                                    "Maybe called from restoration phase algorithm." << std::endl;
-                    return false;
+                    return IpSolverReturnFlag::LineSearchFailed;
                 }
                 /**
                  * todo set the step info
                  */
-                accept = restoration_phase_->perform_restoration();
+                if ((status = restoration_phase_->perform_restoration()) ==
+                    IpSolverReturnFlag::EvaluationError)
+                    return status;
+                accept = status == IpSolverReturnFlag::Success;
                 if (!accept)
                     PRINT_DEBUG << "Restoration phase failed" << std::endl;
 
@@ -382,7 +399,7 @@ namespace fatrop
                 }
             }
         }
-        return accept;
+        return accept ? IpSolverReturnFlag::Success : IpSolverReturnFlag::LineSearchFailed;
     }
     template <typename LinearSolverType, typename ProblemType>
     void IpLinesearch<LinearSolverType, ProblemType>::update_step_info(
@@ -515,6 +532,9 @@ namespace fatrop
             // set the new trial iterate
             trial_it.set_primal_x_from_step(curr_it.primal_x(), soc_rhs_x_, alpha_primal_soc);
             trial_it.set_primal_s(curr_it.primal_s() + alpha_primal_soc * soc_rhs_s_);
+            if (trial_it.eval_constr_viol() != IpSolverReturnFlag::Success ||
+                trial_it.eval_obj_value() != IpSolverReturnFlag::Success)
+                break;
             // check if the trial point is acceptable
             accept = check_acceptability_of_trial_point(alpha_primal_test);
             if (accept)
@@ -550,11 +570,12 @@ namespace fatrop
         }
     }
     template <typename LinearSolverType, typename ProblemType>
-    bool IpLinesearch<LinearSolverType, ProblemType>::try_soft_resto_step(
-        bool &satisfies_original_criterion)
+    IpSolverReturnFlag IpLinesearch<LinearSolverType, ProblemType>::try_soft_resto_step(
+        bool &satisfies_original_criterion, bool &accept)
     {
+        accept = false;
         if (soft_rest_pd_error_reduction_factor_ == 0.)
-            return false;
+            return IpSolverReturnFlag::Success;
 
         satisfies_original_criterion = false;
         IpIterateType &curr_it = ipdata_->current_iterate();
@@ -562,18 +583,23 @@ namespace fatrop
         Scalar alpha_primal_max = curr_it.maximum_step_size_primal(curr_it.tau());
         Scalar alpha_dual_max = curr_it.maximum_step_size_dual(curr_it.tau());
         Scalar alpha = std::min(alpha_primal_max, alpha_dual_max);
-        // todo: in contrast to Ipopt, we dont check for evaluation errors, we will however throw an
-        // exception at check_acceptability_of_trial_point but we dont have a mechanism to catch
-        // this exception
         trial.set_primal_x_from_step(curr_it.primal_x(), curr_it.delta_primal_x(), alpha);
         trial.set_primal_s(curr_it.primal_s() + alpha * curr_it.delta_primal_s());
         perform_dual_step(alpha, alpha);
+        IpSolverReturnFlag status;
+        if ((status = trial.eval_constr_viol()) != IpSolverReturnFlag::Success ||
+            (status = trial.eval_obj_value()) != IpSolverReturnFlag::Success)
+            return status;
         if (check_acceptability_of_trial_point(0.))
         {
             satisfies_original_criterion = true;
-            return true;
+            accept = true;
+            return IpSolverReturnFlag::Success;
         }
 
+        if ((status = trial.eval_obj_gradient()) != IpSolverReturnFlag::Success ||
+            (status = trial.eval_jacobian()) != IpSolverReturnFlag::Success)
+            return status;
         Scalar mu = curr_it.mu();
         Scalar trial_pd_error = primal_dual_error(trial);
         Scalar curr_pd_error = primal_dual_error(curr_it);
@@ -581,9 +607,10 @@ namespace fatrop
         if (trial_pd_error <= soft_rest_pd_error_reduction_factor_ * curr_pd_error)
         {
             update_step_info(alpha, alpha, 0, 's');
-            return true;
+            accept = true;
+            return IpSolverReturnFlag::Success;
         }
-        return false;
+        return IpSolverReturnFlag::Success;
     }
 
     template <typename LinearSolverType, typename ProblemType>

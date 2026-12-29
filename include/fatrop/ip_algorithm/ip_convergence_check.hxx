@@ -14,6 +14,7 @@
 #define __fatrop_ip_algorithm_ip_convergence_check_hxx__
 
 #include "fatrop/common/options.hpp"
+#include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_convergence_check.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/linear_algebra/vector.hpp"
@@ -43,6 +44,10 @@ namespace fatrop
     {
         Scalar tol = ipdata_->tolerance();
 
+        if (ipdata_->current_iterate().eval_constr_viol() != IpSolverReturnFlag::Success ||
+            ipdata_->current_iterate().eval_obj_gradient() != IpSolverReturnFlag::Success ||
+            ipdata_->current_iterate().eval_jacobian() != IpSolverReturnFlag::Success)
+            return IpConvergenceStatus::EvaluationError;
         if (ipdata_->current_iterate().e_mu(0.) <= tol &&
             norm_inf(ipdata_->current_iterate().constr_viol()) <= constr_viol_tol_)
             return IpConvergenceStatus::Converged;

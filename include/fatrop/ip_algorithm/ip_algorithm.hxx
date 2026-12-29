@@ -62,9 +62,11 @@ namespace fatrop
         Banner::print_once();
         reset(is_resto);
         TimerGuard timer(ip_data_->timing_statistics().full_algorithm);
-        initializer_->initialize();
+        IpSolverReturnFlag status = initializer_->initialize();
         IpSolverReturnFlag retval = IpSolverReturnFlag::Unknown;
-        IpConvergenceStatus conv_status = convergence_check_->check_converged();
+        IpConvergenceStatus conv_status = IpConvergenceStatus::Unassigned;
+        if (status == IpSolverReturnFlag::Success)
+            conv_status = convergence_check_->check_converged();
 
         iteration_output_->print_header();
 
@@ -73,26 +75,24 @@ namespace fatrop
             ip_data_->get_nlp()->callback(*ip_data_);
             iteration_output_->output_current_iteration();
             mu_update_->update_barrier_parameter();
-            {
-                LinsolReturnFlag sd_ret = search_dir_->compute_search_dir();
-                if (sd_ret == LinsolReturnFlag::UNKNOWN ||
-                    sd_ret == LinsolReturnFlag::NAN_SOLUTION ||
-                    sd_ret == LinsolReturnFlag::INDEFINITE ||
-                    sd_ret == LinsolReturnFlag::NOFULL_RANK)
-                {
-                    // this iteration's line is already out; just report
-                    return IpSolverReturnFlag::ErrorInStepComputation;
-                }
-            }
-            bool success = linesearch_->find_acceptable_trial_point();
-            if (!success)
-                return IpSolverReturnFlag::LineSearchFailed;
+            if ((status = search_dir_->compute_search_dir()) != IpSolverReturnFlag::Success)
+                break;
+            if ((status = linesearch_->find_acceptable_trial_point()) !=
+                IpSolverReturnFlag::Success)
+                break;
             ip_data_->accept_trial_iterate();
             // gradient, Jacobian and Hessian in one NLP call (the Hessian is unused if converged)
-            ip_data_->current_iterate().eval_derivatives();
+            if ((status = ip_data_->current_iterate().eval_derivatives()) !=
+                IpSolverReturnFlag::Success)
+                break;
             conv_status = convergence_check_->check_converged();
             ip_data_->set_iteration_number(ip_data_->iteration_number() + 1);
         }
+        if (conv_status == IpConvergenceStatus::EvaluationError)
+            status = IpSolverReturnFlag::EvaluationError;
+        // this iteration's line is already out or cannot be evaluated; just report
+        if (status != IpSolverReturnFlag::Success)
+            return status;
         iteration_output_->output_current_iteration();
         if (conv_status == IpConvergenceStatus::Converged)
             retval = IpSolverReturnFlag::Success;

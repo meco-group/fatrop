@@ -32,7 +32,7 @@ namespace fatrop
         /**
          * @brief Find an acceptable trial point.
          */
-        virtual bool find_acceptable_trial_point() = 0;
+        virtual IpSolverReturnFlag find_acceptable_trial_point() = 0;
 
         /**
          * @brief Reset the line search algorithm.
@@ -84,7 +84,7 @@ namespace fatrop
         IpLinesearch(const IpDataSp &ipdata, const LinearSolverSp &linear_solver,
                      const RestorationPhaseSp &restoration_phase);
 
-        bool find_acceptable_trial_point() override;
+        IpSolverReturnFlag find_acceptable_trial_point() override;
         void reset() override;
         void reset_linesearch() override;
         // Setter methods for options
@@ -135,7 +135,7 @@ namespace fatrop
         bool check_acceptability_trial_point(const Scalar alpha_primal);
         void perform_dual_step(const Scalar alpha_primal, const Scalar alpha_dual);
         bool try_second_order_correction(const Scalar alpha_primal_test, Scalar &alpha_primal);
-        bool try_soft_resto_step(bool &satisfies_original_criterion);
+        IpSolverReturnFlag try_soft_resto_step(bool &satisfies_original_criterion, bool &accept);
         bool is_acceptable_to_current_iterate(const Scalar trial_barr, const Scalar trial_theta,
                                               const bool called_from_resto = false) override;
         bool is_acceptable_to_filter(const Scalar trial_barr, const Scalar trial_theta) override;
