@@ -330,11 +330,7 @@ namespace fatrop
         reset();
         ipdata_->timing_statistics().full_algorithm.start();
 
-        {
-            ScopedTimer _t(ipdata_->timing_statistics().initialization,
-                           ipdata_->timing_statistics());
-            initializer_->initialize();
-        }
+        initializer_->initialize();
 
         // Initial mu reflects current complementarity, so the very first
         // sigma = (mu_aff/mu)^3 is meaningful.

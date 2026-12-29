@@ -9,6 +9,7 @@
 #include "fatrop/ip_algorithm/ip_eq_mult_initializer.hpp"
 #include "fatrop/nlp/nlp.hpp"
 #include "fatrop/ip_algorithm/ip_initializer.hpp"
+#include "fatrop/ip_algorithm/ip_timings.hpp"
 namespace fatrop
 {
 
@@ -22,6 +23,7 @@ namespace fatrop
 
     template <typename ProblemType> void IpInitializer<ProblemType>::initialize()
     {
+        ScopedTimer _t(ipdata_->timing_statistics().initialization, ipdata_->timing_statistics());
         // get primal initialization from the interface
         ipdata_->get_nlp()->get_initial_primal(ipdata_->current_iterate().info(), primal_buff_);
         ipdata_->current_iterate().set_primal_x(primal_buff_);

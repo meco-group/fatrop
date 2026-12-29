@@ -8,12 +8,15 @@
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_eq_mult_initializer.hpp"
 #include "fatrop/ip_algorithm/ip_initializer_resto.hpp"
+#include "fatrop/ip_algorithm/ip_timings.hpp"
 #include "fatrop/nlp/nlp.hpp"
 
 namespace fatrop
 {
     template <typename ProblemType> void IpInitializerResto<ProblemType>::initialize()
     {
+        ScopedTimer _t(data_resto_->timing_statistics().initialization,
+                       data_resto_->timing_statistics());
         IpData<ProblemType> &data_orig = *data_orig_;
         IpData<RestoType<ProblemType>> &data_resto = *data_resto_;
         const ProblemInfo<RestoType<ProblemType>> &info = data_resto.info();
