@@ -328,7 +328,7 @@ namespace fatrop
     IpSolverReturnFlag MehrotraQpAlgorithm<ProblemType>::optimize()
     {
         reset();
-        ipdata_->timing_statistics().full_algorithm.start();
+        TimerGuard timer(ipdata_->timing_statistics().full_algorithm);
 
         initializer_->initialize();
 
@@ -395,7 +395,6 @@ namespace fatrop
             ipdata_->set_iteration_number(iteration_);
         }
 
-        ipdata_->timing_statistics().full_algorithm.pause();
         return ret;
     }
 

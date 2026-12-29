@@ -61,7 +61,7 @@ namespace fatrop
     {
         Banner::print_once();
         reset(is_resto);
-        ip_data_->timing_statistics().full_algorithm.start();
+        TimerGuard timer(ip_data_->timing_statistics().full_algorithm);
         initializer_->initialize();
         IpSolverReturnFlag retval = IpSolverReturnFlag::Unknown;
         IpConvergenceStatus conv_status = convergence_check_->check_converged();
@@ -80,17 +80,13 @@ namespace fatrop
                     sd_ret == LinsolReturnFlag::INDEFINITE ||
                     sd_ret == LinsolReturnFlag::NOFULL_RANK)
                 {
-                    // this iteration's line is already out; just stop the clock and report
-                    ip_data_->timing_statistics().full_algorithm.pause();
+                    // this iteration's line is already out; just report
                     return IpSolverReturnFlag::ErrorInStepComputation;
                 }
             }
             bool success = linesearch_->find_acceptable_trial_point();
             if (!success)
-            {
-                ip_data_->timing_statistics().full_algorithm.pause();
                 return IpSolverReturnFlag::LineSearchFailed;
-            }
             ip_data_->accept_trial_iterate();
             // gradient, Jacobian and Hessian in one NLP call (the Hessian is unused if converged)
             ip_data_->current_iterate().eval_derivatives();
@@ -106,7 +102,6 @@ namespace fatrop
             retval = IpSolverReturnFlag::MaxIterExceeded;
         else if (conv_status == IpConvergenceStatus::RestoFail)
             retval = IpSolverReturnFlag::LocalInfeasibility;
-        ip_data_->timing_statistics().full_algorithm.pause();
         return retval;
     }
     template <typename ProblemType>
