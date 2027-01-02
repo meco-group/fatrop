@@ -23,7 +23,6 @@ namespace fatrop
     template <typename ProblemType> class PdSystemOrig;
     template <> class PdSystemOrig<OcpType>;
     template <typename ProblemType> class PdSystemResto;
-    template <> class PdSystemResto<OcpType>;
     template <typename T> class PdSolverResto;
 } // namespace fatrop
 

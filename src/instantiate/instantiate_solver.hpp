@@ -41,6 +41,7 @@
     template class IpIterate<RestoType<P>>;                                                       \
     template class IpNlpOrig<P>;                                                                  \
     template class IpNlpResto<P>;                                                                 \
+    template class LinearSystem<PdSystemResto<P>>;                                                \
     template class LinearSolver<PdSolverResto<P>, PdSystemResto<P>>;                              \
     template class PdSolverResto<P>;                                                              \
     template class IpSearchDirImpl<PdSolverOrig<P>, P>;                                           \

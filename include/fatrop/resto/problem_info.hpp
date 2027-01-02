@@ -27,13 +27,10 @@ namespace fatrop
             const Index n_eq = this->number_of_eq_constraints;
             number_of_slack_variables_resto = n_s + 2 * n_eq;
 
-            pd_resto_offset_primal = 0;
-            pd_resto_offset_slack = pd_resto_offset_primal + this->number_of_tangent_variables;
-            pd_resto_offset_mult = pd_resto_offset_slack + number_of_slack_variables_resto;
-            pd_resto_offset_zl = pd_resto_offset_mult + n_eq;
-            pd_resto_offset_zu = pd_resto_offset_zl + number_of_slack_variables_resto;
-            pd_resto_offset_zp = pd_resto_offset_zl + n_s;
-            pd_resto_offset_zn = pd_resto_offset_zp + n_eq;
+            // the inner primal-dual system is [x, s, lam, zl, zu] over the slacks of the problem
+            pd_resto_offset_pn = this->number_of_tangent_variables + n_eq + 3 * n_s;
+            pd_resto_offset_zl_pn = pd_resto_offset_pn + 2 * n_eq;
+            pd_resto_offset_zu_pn = pd_resto_offset_zl_pn + 2 * n_eq;
 
             offset_slack_p = this->offset_slack + n_s;
             offset_slack_n = offset_slack_p + n_eq;
@@ -44,14 +41,11 @@ namespace fatrop
         /// Number of slack variables, including p and n
         Index number_of_slack_variables_resto;
 
-        /// Offsets in the primal-dual system [x, s, p, n, lam, zl, zu]
-        Index pd_resto_offset_primal;
-        Index pd_resto_offset_slack;
-        Index pd_resto_offset_mult;
-        Index pd_resto_offset_zl;
-        Index pd_resto_offset_zu;
-        Index pd_resto_offset_zp;
-        Index pd_resto_offset_zn;
+        /// Offsets in the primal-dual system [inner, p, n, zl_pn, zu_pn], with inner the
+        /// primal-dual system of the problem itself
+        Index pd_resto_offset_pn;
+        Index pd_resto_offset_zl_pn;
+        Index pd_resto_offset_zu_pn;
 
         /// Offsets of p and n in the combined [x, s, p, n] vector
         Index offset_slack_p;
@@ -81,26 +75,22 @@ namespace fatrop
             return v.block(2 * this->number_of_eq_constraints, offset_p);
         }
 
-        /// Parts of a vector over the primal-dual system [x, s, p, n, lam, zl, zu]
-        VecRealView pd_resto_x(const VecRealView &v) const
+        /// Parts of a vector over the primal-dual system [inner, p, n, zl_pn, zu_pn]
+        VecRealView pd_resto_inner(const VecRealView &v) const
         {
-            return v.block(this->number_of_tangent_variables, pd_resto_offset_primal);
+            return v.block(pd_resto_offset_pn, 0);
         }
-        VecRealView pd_resto_spn(const VecRealView &v) const
+        VecRealView pd_resto_pn(const VecRealView &v) const
         {
-            return v.block(number_of_slack_variables_resto, pd_resto_offset_slack);
+            return v.block(2 * this->number_of_eq_constraints, pd_resto_offset_pn);
         }
-        VecRealView pd_resto_mult(const VecRealView &v) const
+        VecRealView pd_resto_zl_pn(const VecRealView &v) const
         {
-            return v.block(this->number_of_eq_constraints, pd_resto_offset_mult);
+            return v.block(2 * this->number_of_eq_constraints, pd_resto_offset_zl_pn);
         }
-        VecRealView pd_resto_zl(const VecRealView &v) const
+        VecRealView pd_resto_zu_pn(const VecRealView &v) const
         {
-            return v.block(number_of_slack_variables_resto, pd_resto_offset_zl);
-        }
-        VecRealView pd_resto_zu(const VecRealView &v) const
-        {
-            return v.block(number_of_slack_variables_resto, pd_resto_offset_zu);
+            return v.block(2 * this->number_of_eq_constraints, pd_resto_offset_zu_pn);
         }
     };
 } // namespace fatrop

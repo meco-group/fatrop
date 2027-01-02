@@ -10,7 +10,7 @@
 #include "fatrop/graph/pd_solver_orig.hpp"
 #include "fatrop/graph/pd_solver_resto.hpp"
 #include "fatrop/graph/pd_system_orig.hpp"
-#include "fatrop/graph/pd_system_resto.hpp"
+#include "fatrop/ip_algorithm/pd_system_resto.hpp"
 #include "fatrop/graph/problem_info.hpp"
 #include "fatrop/graph/problem_type.hpp"
 #include "../instantiate/instantiate_solver.hpp"
