@@ -1,4 +1,5 @@
 #include "../random_matrix.hpp"
+#include "fatrop/ip_algorithm/ip_algorithm.hpp"
 #include "fatrop/ip_algorithm/ip_data.hpp"
 #include "fatrop/ip_algorithm/ip_nlp_resto.hpp"
 #include "fatrop/ip_algorithm/ip_search_dir.hpp"
@@ -68,8 +69,8 @@ TEST_F(IpSearchDirTestReso, SolveLinearSystem) { EXPECT_NO_THROW(search_dir.comp
 
 TEST_F(IpSearchDirTestReso, UpdateIterateAndCheckInfeasibility)
 {
-    LinsolReturnFlag ret = search_dir.compute_search_dir();
-    EXPECT_EQ(ret, LinsolReturnFlag::SUCCESS);
+    IpSolverReturnFlag ret = search_dir.compute_search_dir();
+    EXPECT_EQ(ret, IpSolverReturnFlag::Success);
 
     Scalar alpha = 1.0;
     Scalar alpha_z = 1.0;

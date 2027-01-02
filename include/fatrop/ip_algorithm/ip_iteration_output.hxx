@@ -52,6 +52,9 @@ namespace fatrop
         if (!PrintLevelManager::is_enabled(PrintLevel::Iterations))
             return;
         IpIterateType &curr_it = ipdata_->current_iterate();
+        // the line search returns this error
+        if (curr_it.eval_obj_value() != IpSolverReturnFlag::Success)
+            return;
         const Index iter = ipdata_->iteration_number();
         const Scalar objective = curr_it.obj_value();
         const Scalar inf_pr = norm_inf(curr_it.constr_viol());

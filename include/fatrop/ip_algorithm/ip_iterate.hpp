@@ -473,8 +473,22 @@ namespace fatrop
         /**
          * @brief Evaluates the objective gradient, Jacobian and Hessian in one NLP call if none of
          * them is evaluated yet; otherwise they are left to the lazy accessors.
+         * @return Success or EvaluationError.
          */
-        void eval_derivatives();
+        IpSolverReturnFlag eval_derivatives();
+
+        /**
+         * @name Evaluations behind the lazy accessors
+         * They return Success or EvaluationError. The accessors can only assert, so call these
+         * first where an evaluation may fail.
+         */
+        ///@{
+        IpSolverReturnFlag eval_obj_value();
+        IpSolverReturnFlag eval_obj_gradient();
+        IpSolverReturnFlag eval_constr_viol();
+        IpSolverReturnFlag eval_jacobian();
+        IpSolverReturnFlag eval_hessian();
+        ///@}
 
         typedef IpStepInfo StepInfo;
         typedef IpSearchDirInfo SearchDirInfo;

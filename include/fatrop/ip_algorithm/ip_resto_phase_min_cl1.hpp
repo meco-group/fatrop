@@ -39,7 +39,7 @@ namespace fatrop
                            const IpEqMultInitializerSp &eq_mult_initializer,
                            const IpDataSp &ip_data_orig, const IpDataRestoSp &ip_data_resto,
                            const IpNlpRestoSp &ip_nlp_resto);
-        bool perform_restoration() override;
+        IpSolverReturnFlag perform_restoration() override;
         void register_options(OptionRegistry &registry) override;
         // the linesearch is responsible for resetting the restoration phase
         void reset() override;

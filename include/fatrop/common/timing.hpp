@@ -41,6 +41,19 @@ namespace fatrop
             return os;
         }
     };
+
+    // Starts a timer and pauses it at the end of the scope. In contrast to ScopedTimer, nested
+    // timers are not excluded.
+    struct TimerGuard
+    {
+        explicit TimerGuard(Timer &timer) : timer_(timer) { timer_.start(); }
+        ~TimerGuard() { timer_.pause(); }
+        TimerGuard(const TimerGuard &) = delete;
+        TimerGuard &operator=(const TimerGuard &) = delete;
+
+    private:
+        Timer &timer_;
+    };
 }
 
 #endif // __fatrop_common_timing_hpp__

@@ -49,6 +49,11 @@ namespace fatrop
         // (this is set in ip_convergence_check_resto.hxx)
         IpIterateType &trial_it = ipdata_orig_->trial_iterate();
         IpIterateRestoType &curr_it_resto = ipdata_resto_->current_iterate();
+        // only needed for the output, so not an error for the restoration phase
+        if (trial_it.eval_obj_value() != IpSolverReturnFlag::Success ||
+            trial_it.eval_obj_gradient() != IpSolverReturnFlag::Success ||
+            trial_it.eval_jacobian() != IpSolverReturnFlag::Success)
+            return;
         const Index iter = ipdata_resto_->iteration_number();
         const Scalar objective = trial_it.obj_value();
         const Scalar inf_pr = norm_inf(trial_it.constr_viol());

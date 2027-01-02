@@ -37,6 +37,7 @@ namespace fatrop
     class IpRestoPhaseBase; 
     template <typename ProblemType> class IpRestoPhaseMinCl1;
     struct IpTimingStatistics;
+    enum class IpSolverReturnFlag;
 
 } // namespace fatrop
 

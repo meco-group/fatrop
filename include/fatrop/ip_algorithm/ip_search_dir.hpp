@@ -27,9 +27,9 @@ namespace fatrop
 
         /**
          * @brief Compute the search direction.
-         * @return LinsolReturnFlag Indicating the success or failure of the computation.
+         * @return Success, ErrorInStepComputation or EvaluationError.
          */
-        virtual LinsolReturnFlag compute_search_dir() = 0;
+        virtual IpSolverReturnFlag compute_search_dir() = 0;
     protected:
         virtual ~IpSearchDirBase() = default;
     };
@@ -58,7 +58,7 @@ namespace fatrop
         IpSearchDirImpl(const IpDataSp &ipdata, const LinearSolverSp &linear_solver);
 
         void reset() override;
-        LinsolReturnFlag compute_search_dir() override;
+        IpSolverReturnFlag compute_search_dir() override;
 
     private:
         IpDataSp ipdata_;

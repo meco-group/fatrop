@@ -10,7 +10,7 @@ authors = [
     {name = "Lander Vanroye"},
 ]
 requires-python = ">=3.8"
-# Native deps (casadi, fatrop, blasfeo) come from the system / conda env.
+# Native deps (casadi, fatrop, blasfeo) come from the system.
 dependencies = [
     "numpy",
     "casadi",

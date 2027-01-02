@@ -34,10 +34,8 @@ The generated ``.so`` is loaded by :class:`DirectOcpSolver` (ctypes).
 
 IMPORTANT build note: compile against ``$FATROP_DIR`` headers that match the
 runtime ``libfatrop.so`` — mixing the install tree headers with a different
-build of the lib causes heap corruption.  Defaults to ``/usr/local`` (matches
-the docker container's ``CMAKE_INSTALL_PREFIX``); override via the
-``FATROP_DIR`` env var on host installs that use a different prefix
-(e.g. ``/home/lander/install_dir``).
+build of the lib causes heap corruption.  Defaults to ``/usr/local``;
+override via the ``FATROP_DIR`` env var for a different install prefix.
 """
 
 from __future__ import annotations
@@ -116,7 +114,7 @@ def _build_template(t: StageProxy, tid: int) -> _TemplateBuild:
     # would let CSE share work between blocks that route through the same
     # opaque big-function call (g_all), but CasADi's .expand() trips up on
     # multi-output Functions whose outputs both reference the same opaque
-    # CallSX with a nested ca.external (the nvblox SDF case): construction
+    # CallSX with a nested ca.external (e.g. an external plugin): construction
     # of the forward sensitivity function asserts ``Duplicate``.
     # The Jacobian function (jac) DOES group all stage Jacobians via the
     # `J_all` kernel which is constructed differently (per-template AD lives
@@ -134,10 +132,9 @@ def _build_template(t: StageProxy, tid: int) -> _TemplateBuild:
     # generated cpp can wire up output indices); the actual ``ca.jacobian``
     # calls are LAZY — only built when no override is provided.  This
     # matters when ``t.g_eq``/``t.g_ineq`` route through an opaque
-    # ``g_all`` kernel that contains an ``ca.external`` (e.g. the nvblox
-    # SDF): forward-AD through such a kernel asserts ``Duplicate`` during
-    # SX-init.  The multi-stage solver always provides ``jac`` precisely
-    # to bypass this AD path.
+    # ``g_all`` kernel that contains an ``ca.external``: forward-AD through
+    # such a kernel asserts ``Duplicate`` during SX-init.  Providing a
+    # ``jac`` override bypasses this AD path.
     jac_outputs = []
     if t.has_dynamics:
         jac_outputs.append("babt")
@@ -298,7 +295,7 @@ def generate_solver(proxy: OcpProxy, name: str, out_dir: str, *,
                     verbose: bool = True) -> CodegenResult:
     """Generate + compile a direct-Nlp Fatrop solver from ``proxy``.
 
-    extra_link: list of (lib_dir, lib_name) external plugins to link (e.g. nvblox).
+    extra_link: list of (lib_dir, lib_name) external plugins to link.
     cache: if True (default), skip the (slow) C/C++ compile when the freshly
         generated sources are byte-identical to those behind an existing ``.so``
         (a content hash is stored next to it). Recompiles automatically whenever

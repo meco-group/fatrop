@@ -12,8 +12,7 @@
 //   * per-node decision vector z = [u; x]  (controls first)
 //   * eval_* matrices are (nu+nx+1) x ncols; only the top (nu+nx) rows are
 //     filled by the user (Fatrop recomputes the bottom "internal" row from
-//     the constraint value vectors, exactly as the reference hand-written
-//     example leaves it zero).
+//     the constraint value vectors, so it is left zero).
 //   * dynamics defect b = -x_{k+1} + f(x,u)
 //
 // CasADi function I/O conventions the codegen must honor (inputs in this order):
@@ -24,7 +23,7 @@
 //   x0,u0                 : (param0, param1, ...)
 // The constraint *value* functions (b, g, gineq) are emitted separately so
 // CasADi's .expand() doesn't trip over multi-output shared CallSX nodes from
-// the big-function kernel (this happens with nvblox + ca.external inside).
+// the big-function kernel (this happens with a ca.external inside).
 // The *Jacobian* function (jac) groups every stagewise Jacobian block in one
 // multi-output call — that matches the granularity of fatrop::Nlp::eval_constr_jac
 // and is the main shape change vs. the prior OcpAbstract-based codegen.
